@@ -15,10 +15,10 @@ namespace swiss
         "MZÄHUVIERTEL",
         "PVORABSHALBI",
         "EISZWÖIKDRÜT",
-        "VIERIKFÜFIDI",
-        "SÄCHSIRSEBNI",
-        "UACHTIRNÜNIP",
-        "KZÄHNIELFIOM",
+        "KVIERIFÜFIDI",
+        "SEBNISÄCHSIR",
+        "NÜNIACHTIRUP",
+        "KMOZÄHNIELFI",
         "ZWÖLFIKGÄRNE",
         "ÜKTR····ZÄNL",
     };
@@ -74,14 +74,14 @@ namespace swiss
         {4, 0, 3},  // EIS
         {4, 3, 4},  // ZWÖI
         {4, 8, 3},  // DRÜ
-        {5, 0, 5},  // VIERI
+        {5, 1, 5},  // VIERI
         {5, 6, 4},  // FÜFI
-        {6, 0, 6},  // SÄCHSI
-        {6, 7, 5},  // SEBNI
-        {7, 1, 5},  // ACHTI
-        {7, 7, 4},  // NÜNI
-        {8, 1, 5},  // ZÄHNI
-        {8, 6, 4},  // ELFI
+        {6, 5, 6},  // SÄCHSI
+        {6, 0, 5},  // SEBNI
+        {7, 4, 5},  // ACHTI
+        {7, 0, 4},  // NÜNI
+        {8, 3, 5},  // ZÄHNI
+        {8, 8, 4},  // ELFI
         {9, 0, 6},  // ZWÖLFI
         {10, 4, 1}, // dot 1
         {10, 5, 1}, // dot 2
