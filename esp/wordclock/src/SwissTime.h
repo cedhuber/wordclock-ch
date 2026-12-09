@@ -20,7 +20,7 @@ namespace swiss
         "UACHTIRNÜNIP",
         "KZÄHNIELFIOM",
         "ZWÖLFIKGÄRNE",
-        "KLNR····OYPS",
+        "ÜKTR····ZÄNL",
     };
 
     enum Word : uint8_t
