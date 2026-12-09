@@ -143,45 +143,64 @@ void fire(unsigned long t)
 
 // ---------- 3D cube ----------
 
-// Draws a line with soft (anti-aliased) edges by sampling along it.
-void line(float x0, float y0, float x1, float y1, uint16_t hue)
+// Solid cube: each visible face gets its own colour, which reads much better
+// than a wireframe on a 12 x 11 matrix.
+static bool insideQuad(const float *qx, const float *qy, float x, float y)
 {
-    float len = sqrtf((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
-    int steps = (int)(len * 3) + 1;
-    for (int i = 0; i <= steps; ++i)
+    bool pos = false, neg = false;
+    for (int i = 0; i < 4; ++i)
     {
-        float t = (float)i / steps;
-        int x = (int)roundf(x0 + (x1 - x0) * t), y = (int)roundf(y0 + (y1 - y0) * t);
-        setHue(x, y, hue);
+        int j = (i + 1) % 4;
+        float c = (qx[j] - qx[i]) * (y - qy[i]) - (qy[j] - qy[i]) * (x - qx[i]);
+        if (c > 0) pos = true;
+        if (c < 0) neg = true;
     }
+    return !(pos && neg);
 }
 
 void cube(unsigned long t)
 {
     static const int8_t V[8][3] = {{-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
                                    {-1, -1, 1},  {1, -1, 1},  {1, 1, 1},  {-1, 1, 1}};
-    static const uint8_t E[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6},
-                                     {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
-    float a = t * 0.0011f, b = t * 0.0007f, c = t * 0.0005f;
+    static const uint8_t F[6][4] = {{0, 1, 2, 3}, {4, 5, 6, 7}, {0, 1, 5, 4},
+                                    {3, 2, 6, 7}, {0, 3, 7, 4}, {1, 2, 6, 5}};
+    static const uint16_t FACE_HUE[6] = {0, 10923, 21845, 32768, 43690, 54613};
+    float a = t * 0.0009f, b = t * 0.0013f;
     float px[8], py[8], pz[8];
     for (int i = 0; i < 8; ++i)
     {
         float x = V[i][0], y = V[i][1], z = V[i][2];
-        float y1 = y * cosf(a) - z * sinf(a), z1 = y * sinf(a) + z * cosf(a); // rotate X
+        float y1 = y * cosf(a) - z * sinf(a), z1 = y * sinf(a) + z * cosf(a);   // rotate X
         float x2 = x * cosf(b) + z1 * sinf(b), z2 = -x * sinf(b) + z1 * cosf(b); // rotate Y
-        float x3 = x2 * cosf(c) - y1 * sinf(c), y3 = x2 * sinf(c) + y1 * cosf(c); // rotate Z
-        float f = 9.0f / (z2 + 5.0f); // perspective
-        px[i] = 5.5f + x3 * f * 1.1f;
-        py[i] = 5.0f + y3 * f * 1.1f;
+        float f = 8.0f / (z2 + 6.0f);                                           // perspective
+        px[i] = 5.5f + x2 * f * 2.6f;
+        py[i] = 5.0f + y1 * f * 2.6f;
         pz[i] = z2;
     }
     strip.clear();
-    for (int e = 0; e < 12; ++e)
-    {
-        int i = E[e][0], j = E[e][1];
-        float depth = (pz[i] + pz[j]) / 2; // nearer edges in warmer colours
-        line(px[i], py[i], px[j], py[j], (uint16_t)(t * 8 + (depth + 1.8f) * 6000));
-    }
+    for (int y = 0; y < H; ++y)
+        for (int x = 0; x < W; ++x)
+        {
+            float best = 1e9f;
+            int face = -1;
+            for (int f = 0; f < 6; ++f)
+            {
+                float qx[4], qy[4], depth = 0;
+                for (int k = 0; k < 4; ++k)
+                {
+                    qx[k] = px[F[f][k]];
+                    qy[k] = py[F[f][k]];
+                    depth += pz[F[f][k]];
+                }
+                if (depth < best && insideQuad(qx, qy, x, y))
+                {
+                    best = depth;
+                    face = f;
+                }
+            }
+            if (face >= 0)
+                setHue(x, y, FACE_HUE[face] + t * 4, 255);
+        }
 }
 
 // ---------- game of life ----------
