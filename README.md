@@ -12,7 +12,7 @@ Fork of [johniak/word-clock](https://github.com/johniak/word-clock) that tells t
 - 4 minute dots in the bottom row for the minutes between the 5-minute steps.
 - Time zone as POSIX string (default Switzerland), summer time switches automatically.
 - Second PlatformIO environment `nodemcuv2` for an ESP8266 NodeMCU (LED data on D4, hourly GIF disabled for lack of RAM).
-- Faceplate as parametric OpenSCAD file: `faceplate/faceplate_ch.scad`.
+- Faceplate: `faceplate/build_faceplate.py` takes the original faceplate STL from MakerWorld, keeps frame, light grid and screw posts, and swaps the letters for the Swiss German grid in `SwissTime.h` (output: body + letter inlays as STL and 3MF). The generated files are not in the repo because they are based on the MakerWorld model.
 - Only the ESP firmware is translated. The Raspberry Pi code is still the English original.
 
 **Build**
