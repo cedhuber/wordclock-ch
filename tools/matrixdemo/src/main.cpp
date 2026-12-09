@@ -334,16 +334,17 @@ void starfield(unsigned long t)
 
 void heart(unsigned long t)
 {
+    // 12 x 9, symmetric around the middle of the 12 x 11 matrix
     static const char *SHAPE[] = {
-        "..XX...XX...",
-        ".XXXX.XXXX..",
-        "XXXXXXXXXXX.",
-        "XXXXXXXXXXX.",
-        ".XXXXXXXXX..",
-        "..XXXXXXX...",
-        "...XXXXX....",
-        "....XXX.....",
-        ".....X......",
+        ".XXX....XXX.",
+        "XXXXX..XXXXX",
+        "XXXXXXXXXXXX",
+        "XXXXXXXXXXXX",
+        ".XXXXXXXXXX.",
+        "..XXXXXXXX..",
+        "...XXXXXX...",
+        "....XXXX....",
+        ".....XX.....",
     };
     // beat: two quick pulses, then a pause
     float phase = (t % 1200) / 1200.0f;
@@ -351,9 +352,9 @@ void heart(unsigned long t)
     uint8_t v = 60 + (uint8_t)(195 * (beat > 1.0f ? 1.0f : beat));
     strip.clear();
     for (int y = 0; y < 9; ++y)
-        for (int x = 0; x < 11; ++x)
+        for (int x = 0; x < 12; ++x)
             if (SHAPE[y][x] == 'X')
-                set(x + 1, y + 1, v, 0, v / 8);
+                set(x, y + 1, v, 0, v / 8);
 }
 
 typedef void (*Effect)(unsigned long);
