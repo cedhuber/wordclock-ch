@@ -31,7 +31,7 @@ extern ClockSettings settings;
 // them did not reset the clock settings (and the WiFi) of existing clocks.
 struct EffectSettings
 {
-    char scrollText[97] = "ECH HA DI GÄRN *"; // UTF-8, up to 64 characters
+    char scrollText[97] = "Sali Zäme!"; // UTF-8, up to 64 characters
     uint8_t brightness = 30;                  // percent, for the full-screen effects
 
     void load();
@@ -40,4 +40,28 @@ struct EffectSettings
 
 extern EffectSettings effectSettings;
 
+#endif
+
+#ifndef EASTER_EGG_SETTINGS
+#define EASTER_EGG_SETTINGS
+#include <time.h>
+// Easter egg: at a chosen moment the clock shows the hidden ECH HA DI GÄRN.
+// Own flash area again, so the other settings stay untouched.
+struct EasterEggSettings
+{
+    enum Repeat : uint8_t { ONCE = 0, YEARLY = 1, DAILY = 2 };
+    bool enabled = false;
+    uint16_t year = 2026;
+    uint8_t month = 12, day = 24, hour = 18, minute = 0;
+    uint8_t repeat = YEARLY;
+    uint8_t durationMinutes = 15;
+    uint8_t red = 255, green = 20, blue = 60;
+
+    // True if the message should be shown at local time 'now'.
+    bool activeAt(time_t now) const;
+    void load();
+    void save();
+};
+
+extern EasterEggSettings easterEgg;
 #endif

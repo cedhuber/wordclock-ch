@@ -17,6 +17,9 @@ void WebPortal::setup()
     server.on("/save", HTTP_POST, [this]() { handleSave(); });
     server.on("/settime", HTTP_POST, [this]() { handleSetTime(); });
     server.on("/mode", HTTP_POST, [this]() { handleMode(); });
+    server.on("/herz", HTTP_GET, [this]() { handleEgg(); });
+    server.on("/herz", HTTP_POST, [this]() { handleEggSave(); });
+    server.on("/herz/test", HTTP_POST, [this]() { handleEggTest(); });
     server.onNotFound([this]() { handleCaptive(); });
     server.begin();
 }
@@ -73,16 +76,9 @@ static String hourOptions(uint8_t selected)
     return out;
 }
 
-String WebPortal::page()
+static String pageHead()
 {
-    char color[8];
-    snprintf(color, sizeof(color), "#%02x%02x%02x", settings.red, settings.green, settings.blue);
-    struct tm now = network->getLocalTimeStruct();
-    char timeText[6];
-    snprintf(timeText, sizeof(timeText), "%02d:%02d", now.tm_hour, now.tm_min);
-
     String h;
-    h.reserve(6000);
     h += F("<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>"
            "<meta name='viewport' content='width=device-width,initial-scale=1'><title>Wortuhr</title><style>"
            "body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px;max-width:480px;margin:auto}"
@@ -93,7 +89,23 @@ String WebPortal::page()
            ".row{display:flex;gap:10px}.row>div{flex:1}.check{display:flex;gap:8px;align-items:center}.check label{margin:0}"
            "button{width:100%;padding:12px;font-size:1em;background:#ffd68a;color:#111;border:none;border-radius:8px;margin-top:4px}"
            ".muted{color:#888;font-size:.9em}</style></head><body>");
-    h += F("<h1>Wortuhr</h1><p class='muted'>");
+    return h;
+}
+
+String WebPortal::page()
+{
+    char color[8];
+    snprintf(color, sizeof(color), "#%02x%02x%02x", settings.red, settings.green, settings.blue);
+    struct tm now = network->getLocalTimeStruct();
+    char timeText[6];
+    snprintf(timeText, sizeof(timeText), "%02d:%02d", now.tm_hour, now.tm_min);
+
+    String h;
+    h.reserve(6000);
+    h += pageHead();
+    // Tap the title five times for the hidden easter egg page.
+    h += F("<h1 onclick='if(++window.t>4)location=\"/herz\"' style='user-select:none'>Wortuhr</h1>"
+           "<script>window.t=0</script><p class='muted'>");
     h += network->hasTime() ? String("Zeit: ") + timeText : String("Zeit noch unbekannt");
     h += network->isConnected() ? String(" &middot; WLAN ") + htmlEscape(WiFi.SSID().c_str()) + " (" + network->localIp() + ")"
                                 : String(" &middot; Einrichtungs-Hotspot aktiv");
@@ -262,5 +274,79 @@ void WebPortal::handleMode()
     effects->setMode(clampArg(server, "mode", 0, fx::MODE_COUNT - 1, effects->mode()));
     clock->invalidate();
     server.sendHeader("Location", "/", true);
+    server.send(303, "text/plain", "");
+}
+
+// Hidden page (no link, five taps on the title): when to show ECH HA DI GÄRN.
+void WebPortal::handleEgg()
+{
+    char when[17], color[8];
+    snprintf(when, sizeof(when), "%04u-%02u-%02uT%02u:%02u", easterEgg.year, easterEgg.month, easterEgg.day, easterEgg.hour, easterEgg.minute);
+    snprintf(color, sizeof(color), "#%02x%02x%02x", easterEgg.red, easterEgg.green, easterEgg.blue);
+    static const char *const REPEAT[] = {"Einmalig", "Jedes Jahr", "Jeden Tag"};
+
+    String h;
+    h.reserve(3500);
+    h += pageHead();
+    h += F("<h1>&hearts; Geheimnis</h1><p class='muted'>Zur gewählten Zeit leuchtet statt der Uhrzeit die versteckte Botschaft "
+           "<b>ECH HA DI GÄRN</b>.</p><form method='post' action='/herz'><fieldset><legend>Botschaft</legend>"
+           "<div class='check'><input type='checkbox' id='on' name='on'");
+    h += easterEgg.enabled ? " checked" : "";
+    h += F("><label for='on'>Aktiv</label></div><label>Datum und Uhrzeit</label>"
+           "<input type='datetime-local' name='when' required style='width:100%;padding:8px;box-sizing:border-box;background:#222;color:#eee;border:1px solid #444;border-radius:6px' value='");
+    h += when;
+    h += F("'><label>Wiederholen</label><select name='rep'>");
+    for (uint8_t i = 0; i < 3; ++i)
+    {
+        h += "<option value='" + String(i) + "'" + (i == easterEgg.repeat ? " selected" : "") + ">";
+        h += REPEAT[i];
+        h += F("</option>");
+    }
+    h += F("</select><p class='muted'>Bei «Jedes Jahr» zählen nur Tag und Monat, bei «Jeden Tag» nur die Uhrzeit.</p>"
+           "<label>Dauer: <span id='dm'>");
+    h += String(easterEgg.durationMinutes);
+    h += F("</span> Minuten</label><input type='range' min='1' max='240' name='dur' value='");
+    h += String(easterEgg.durationMinutes);
+    h += F("' oninput='dm.textContent=this.value'><label>Farbe</label><input type='color' name='color' value='");
+    h += color;
+    h += F("'></fieldset><button type='submit'>Speichern</button></form>"
+           "<form method='post' action='/herz/test' style='margin-top:14px'><button type='submit'>20 Sekunden testen</button></form>"
+           "<p><a href='/' style='color:#ffd68a'>&larr; zurück</a></p></body></html>");
+    server.send(200, "text/html; charset=utf-8", h);
+}
+
+void WebPortal::handleEggSave()
+{
+    easterEgg.enabled = server.hasArg("on");
+    unsigned y, mo, d, hh, mi;
+    if (sscanf(server.arg("when").c_str(), "%u-%u-%uT%u:%u", &y, &mo, &d, &hh, &mi) == 5 &&
+        y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && hh < 24 && mi < 60)
+    {
+        easterEgg.year = y;
+        easterEgg.month = mo;
+        easterEgg.day = d;
+        easterEgg.hour = hh;
+        easterEgg.minute = mi;
+    }
+    easterEgg.repeat = clampArg(server, "rep", 0, 2, easterEgg.repeat);
+    easterEgg.durationMinutes = clampArg(server, "dur", 1, 240, easterEgg.durationMinutes);
+    String c = server.arg("color");
+    if (c.length() == 7 && c[0] == '#')
+    {
+        uint32_t v = strtoul(c.c_str() + 1, nullptr, 16);
+        easterEgg.red = (v >> 16) & 0xFF;
+        easterEgg.green = (v >> 8) & 0xFF;
+        easterEgg.blue = v & 0xFF;
+    }
+    easterEgg.save();
+    clock->invalidate();
+    server.sendHeader("Location", "/herz", true);
+    server.send(303, "text/plain", "");
+}
+
+void WebPortal::handleEggTest()
+{
+    clock->previewEasterEgg(20000);
+    server.sendHeader("Location", "/herz", true);
     server.send(303, "text/plain", "");
 }

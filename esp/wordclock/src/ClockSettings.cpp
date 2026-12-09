@@ -4,6 +4,7 @@
 
 ClockSettings settings;
 EffectSettings effectSettings;
+EasterEggSettings easterEgg;
 
 namespace
 {
@@ -27,7 +28,17 @@ namespace
         uint32_t checksum;
     };
     static_assert(sizeof(Stored) <= EFFECT_OFFSET, "ClockSettings too big");
-    static_assert(EFFECT_OFFSET + sizeof(StoredEffects) <= EEPROM_SIZE, "EffectSettings too big");
+    static_assert(EFFECT_OFFSET + sizeof(StoredEffects) <= 384, "EffectSettings too big");
+
+    const size_t EGG_OFFSET = 384;
+    const uint32_t EGG_MAGIC = 0x57434547; // "WCEG"
+    struct StoredEgg
+    {
+        uint32_t magic;
+        EasterEggSettings data;
+        uint32_t checksum;
+    };
+    static_assert(EGG_OFFSET + sizeof(StoredEgg) <= EEPROM_SIZE, "EasterEggSettings too big");
 
     uint32_t fnv(const void *data, size_t size)
     {
@@ -108,6 +119,8 @@ void EffectSettings::load()
     {
         *this = stored.data;
         scrollText[sizeof(scrollText) - 1] = 0;
+        if (strcmp(scrollText, "ECH HA DI GÄRN *") == 0) // old default, the message is the easter egg now
+            strcpy(scrollText, EffectSettings().scrollText);
     }
     else
         *this = EffectSettings();
@@ -121,6 +134,72 @@ void EffectSettings::save()
     stored.checksum = fnv(this, sizeof(EffectSettings));
     EEPROM.begin(EEPROM_SIZE);
     EEPROM.put(EFFECT_OFFSET, stored);
+    EEPROM.commit();
+    EEPROM.end();
+}
+
+// Seconds since the start of the egg moment (target), or -1 if it lies in the future.
+static long secondsSince(time_t now, int year, int month, int day, int hour, int minute)
+{
+    struct tm t = {};
+    t.tm_year = year - 1900;
+    t.tm_mon = month - 1;
+    t.tm_mday = day;
+    t.tm_hour = hour;
+    t.tm_min = minute;
+    t.tm_isdst = -1;
+    time_t target = mktime(&t);
+    return now >= target ? (long)(now - target) : -1;
+}
+
+bool EasterEggSettings::activeAt(time_t now) const
+{
+    if (!enabled)
+        return false;
+    long window = (long)durationMinutes * 60;
+    struct tm local;
+    localtime_r(&now, &local);
+    int y = local.tm_year + 1900;
+    long s = -1;
+    switch (repeat)
+    {
+    case ONCE:
+        s = secondsSince(now, year, month, day, hour, minute);
+        return s >= 0 && s < window;
+    case YEARLY: // this year's moment, or last year's if the window crosses new year
+        s = secondsSince(now, y, month, day, hour, minute);
+        if (s < 0)
+            s = secondsSince(now, y - 1, month, day, hour, minute);
+        return s >= 0 && s < window;
+    default: // DAILY: today's moment, or yesterday's if the window crosses midnight
+        s = secondsSince(now, y, local.tm_mon + 1, local.tm_mday, hour, minute);
+        if (s < 0)
+            s = secondsSince(now, y, local.tm_mon + 1, local.tm_mday - 1, hour, minute);
+        return s >= 0 && s < window;
+    }
+}
+
+void EasterEggSettings::load()
+{
+    EEPROM.begin(EEPROM_SIZE);
+    StoredEgg stored;
+    EEPROM.get(EGG_OFFSET, stored);
+    EEPROM.end();
+    if (stored.magic == EGG_MAGIC && stored.checksum == fnv(&stored.data, sizeof(EasterEggSettings)))
+        *this = stored.data;
+    else
+        *this = EasterEggSettings();
+}
+
+void EasterEggSettings::save()
+{
+    StoredEgg stored;
+    memset(&stored, 0, sizeof(stored));
+    stored.magic = EGG_MAGIC;
+    stored.data = *this;
+    stored.checksum = fnv(&stored.data, sizeof(EasterEggSettings));
+    EEPROM.begin(EEPROM_SIZE);
+    EEPROM.put(EGG_OFFSET, stored);
     EEPROM.commit();
     EEPROM.end();
 }

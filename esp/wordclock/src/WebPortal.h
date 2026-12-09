@@ -32,6 +32,9 @@ private:
     void handleSave();
     void handleSetTime();
     void handleMode();
+    void handleEgg();
+    void handleEggSave();
+    void handleEggTest();
     void handleCaptive();
     String page();
 };

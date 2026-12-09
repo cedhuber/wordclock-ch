@@ -2,6 +2,7 @@
 #include "Settings.h"
 #include "SerialHelper.h"
 #include "ClockSettings.h"
+#include <math.h>
 
 const uint32_t COLORS[] = {
     0xFF0000,
@@ -84,8 +85,33 @@ void WordClock::displayEffect()
     forceRedraw = true; // show the time right away when the clock mode comes back
 }
 
+// ECH HA DI GÄRN, slowly pulsing.
+void WordClock::displayEasterEgg()
+{
+    unsigned long now = millis();
+    if (now - lastEffectFrame < 25)
+        return;
+    lastEffectFrame = now;
+    float pulse = 0.6f + 0.4f * sinf(now / 600.0f);
+    uint8_t brightness = (uint8_t)(settings.brightnessFor(12) * pulse); // day brightness, also at night
+    uint32_t color = scale(((uint32_t)easterEgg.red << 16) | ((uint32_t)easterEgg.green << 8) | easterEgg.blue, brightness);
+    memset(frame, 0, sizeof(frame));
+    for (uint8_t w = 0; w < swiss::SECRET_COUNT; ++w)
+        for (uint8_t i = 0; i < swiss::SECRET[w].len; ++i)
+            frame[clockDisplayHAL->indexOf(swiss::SECRET[w].col + i, swiss::SECRET[w].row)] = color;
+    clockDisplayHAL->render(frame, false);
+    forceRedraw = true;
+}
+
 void WordClock::displayTime()
 {
+    if (eggPreview && (long)(millis() - eggPreviewUntil) >= 0)
+        eggPreview = false;
+    if (eggPreview || (networkManager->hasTime() && easterEgg.activeAt(time(nullptr))))
+    {
+        displayEasterEgg();
+        return;
+    }
     if (effects->mode() != fx::CLOCK)
     {
         displayEffect();

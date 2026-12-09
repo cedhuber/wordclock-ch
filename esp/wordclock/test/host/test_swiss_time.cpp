@@ -72,6 +72,16 @@ int main()
     for (auto &c : cases)
         if (say(c.h, c.m) != c.text) { printf("%02d:%02d -> '%s', expected '%s'\n", c.h, c.m, say(c.h, c.m).c_str(), c.text); fail++; }
 
+    const char *SECRET_TEXT[SECRET_COUNT] = {"ECH", "HA", "DI", "GÄRN"};
+    for (int i = 0; i < SECRET_COUNT; ++i)
+    {
+        auto row = splitUtf8(GRID[SECRET[i].row]);
+        std::string t;
+        for (int k = 0; k < SECRET[i].len; ++k)
+            t += row.at(SECRET[i].col + k);
+        if (t != SECRET_TEXT[i]) { printf("secret %d is %s\n", i, t.c_str()); fail++; }
+    }
+
     printf(fail ? "%d FAILED\n" : "all tests passed\n", fail);
     return fail ? 1 : 0;
 }

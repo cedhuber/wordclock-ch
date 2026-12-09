@@ -89,6 +89,15 @@ namespace swiss
         {10, 7, 1}, // dot 4
     };
 
+    // Hidden message in the filler letters: ECH HA DI GÄRN (easter egg).
+    static const uint8_t SECRET_COUNT = 4;
+    static const WordPosition SECRET[SECRET_COUNT] = {
+        {0, 8, 3},  // ECH
+        {1, 10, 2}, // HA
+        {5, 10, 2}, // DI
+        {9, 7, 4},  // GÄRN
+    };
+
     struct Phrase
     {
         Word words[10];

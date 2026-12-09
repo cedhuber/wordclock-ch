@@ -21,6 +21,7 @@ void setup()
   initSerial();
   settings.load();
   effectSettings.load();
+  easterEgg.load();
   effects.setText(effectSettings.scrollText);
   clockDisplayHAL.setup();
   networkManager.setup();
