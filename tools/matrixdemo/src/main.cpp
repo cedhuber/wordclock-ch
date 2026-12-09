@@ -7,6 +7,11 @@
 
 #include <Arduino.h>
 #include <Adafruit_NeoPixel.h>
+#if defined(ESP8266)
+#include <ESP8266WiFi.h>
+#else
+#include <WiFi.h>
+#endif
 #include <math.h>
 #include <string.h>
 
@@ -319,6 +324,11 @@ const int EFFECT_COUNT = sizeof(effects) / sizeof(effects[0]);
 
 void setup()
 {
+    // The demo needs no WiFi. On the ESP8266 the WiFi interrupts disturb the LED timing (flicker).
+    WiFi.mode(WIFI_OFF);
+#if defined(ESP8266)
+    WiFi.forceSleepBegin();
+#endif
     Serial.begin(115200);
     strip.begin();
     strip.clear();
