@@ -113,9 +113,15 @@ void fire(unsigned long t)
     for (int x = 0; x < W; ++x)
     {
         for (int y = 0; y < H; ++y) // cool down
-            heat[x][y] = max(0, heat[x][y] - (int)random(0, 30));
+            {
+                int v = (int)heat[x][y] - (int)random(0, 30);
+                heat[x][y] = v < 0 ? 0 : v;
+            }
         for (int y = 0; y < H - 1; ++y) // heat rises (y = 0 is the top)
-            heat[x][y] = (heat[x][y + 1] + heat[x][min(H - 1, y + 2)] + heat[max(0, x - 1)][y + 1] + heat[min(W - 1, x + 1)][y + 1]) / 4;
+            {
+                int y2 = y + 2 < H ? y + 2 : H - 1, xl = x > 0 ? x - 1 : 0, xr = x < W - 1 ? x + 1 : W - 1;
+                heat[x][y] = (heat[x][y + 1] + heat[x][y2] + heat[xl][y + 1] + heat[xr][y + 1]) / 4;
+            }
         if (random(3) == 0) // new sparks at the bottom
             heat[x][H - 1] = random(160, 255);
     }
@@ -123,7 +129,7 @@ void fire(unsigned long t)
         for (int x = 0; x < W; ++x)
         {
             uint8_t h = heat[x][y];
-            uint8_t r = min(255, h * 3), g = h > 85 ? min(255, (h - 85) * 3) : 0, b = h > 170 ? (h - 170) * 3 : 0;
+            int r = h * 3 > 255 ? 255 : h * 3, g = h > 85 ? ((h - 85) * 3 > 255 ? 255 : (h - 85) * 3) : 0, b = h > 170 ? (h - 170) * 3 : 0;
             set(x, y, r, g, b);
         }
 }
@@ -218,7 +224,7 @@ void heart(unsigned long t)
     // beat: two quick pulses, then a pause
     float phase = (t % 1200) / 1200.0f;
     float beat = expf(-powf((phase - 0.1f) * 18, 2)) + 0.7f * expf(-powf((phase - 0.3f) * 18, 2));
-    uint8_t v = 60 + (uint8_t)(195 * min(1.0f, beat));
+    uint8_t v = 60 + (uint8_t)(195 * (beat > 1.0f ? 1.0f : beat));
     strip.clear();
     for (int y = 0; y < 9; ++y)
         for (int x = 0; x < 11; ++x)
