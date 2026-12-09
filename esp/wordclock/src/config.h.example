@@ -17,7 +17,8 @@
 // #define HOSTNAME "wortuhr"
 // #define SETUP_AP_NAME "WORTUHR-SETUP"
 
-// Data pin of the LED strip. Default: 13 on ESP32, 2 (= D4) on NodeMCU/ESP8266.
+// Data pin of the LED strip on the ESP32 (default 13). On the NodeMCU/ESP8266 it is
+// always D4 (GPIO2), because the LEDs are driven by the UART1 hardware there.
 // #define LED_PIN 13
 
 // POSIX time zone, default is Switzerland with automatic summer time.

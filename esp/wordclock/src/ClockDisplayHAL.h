@@ -1,8 +1,36 @@
 #ifndef CLOCKDISPLAYHAL_H
 #define CLOCKDISPLAYHAL_H
 
-#include <Adafruit_NeoPixel.h>
 #include "SwissTime.h"
+
+#if defined(ESP8266)
+// On the ESP8266 the LED data is sent by the UART1 hardware (always GPIO2 = D4),
+// so WiFi interrupts can't disturb the timing. Same interface as Adafruit_NeoPixel.
+#include <NeoPixelBus.h>
+class PixelDriver
+{
+public:
+    PixelDriver(uint16_t count, uint8_t /*pin: always GPIO2*/, int /*type*/) : bus(count), level(255) {}
+    void begin() { bus.Begin(); }
+    void show() { bus.Show(); }
+    void clear() { bus.ClearTo(RgbColor(0)); }
+    void setBrightness(uint8_t b) { level = b; }
+    void setPixelColor(uint16_t i, uint32_t c)
+    {
+        bus.SetPixelColor(i, RgbColor(((c >> 16) & 0xFF) * level / 255, ((c >> 8) & 0xFF) * level / 255, (c & 0xFF) * level / 255));
+    }
+    static uint32_t Color(uint8_t r, uint8_t g, uint8_t b) { return ((uint32_t)r << 16) | ((uint32_t)g << 8) | b; }
+
+private:
+    NeoPixelBus<NeoGrbFeature, NeoEsp8266Uart1800KbpsMethod> bus;
+    uint8_t level;
+};
+#define PIXEL_TYPE 0
+#else
+#include <Adafruit_NeoPixel.h>
+typedef Adafruit_NeoPixel PixelDriver;
+#define PIXEL_TYPE (NEO_GRB + NEO_KHZ800)
+#endif
 
 class ClockDisplayHAL
 {
@@ -12,7 +40,7 @@ public:
     static const uint16_t NUM_LEDS = WIDTH * HEIGHT;
 
     ClockDisplayHAL(uint8_t pin, uint8_t brightness);
-    Adafruit_NeoPixel pixels;
+    PixelDriver pixels;
     void setup();
     void displayWord(swiss::Word word, uint32_t color);
     // Shows a full frame (indexed by strip index). With fade, blends from the last frame over ~0.8 s.

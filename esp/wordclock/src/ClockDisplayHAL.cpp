@@ -1,7 +1,7 @@
 #include "ClockDisplayHAL.h"
 
 ClockDisplayHAL::ClockDisplayHAL(uint8_t pin, uint8_t brightness)
-    : pixels(NUM_LEDS, pin, NEO_GRB + NEO_KHZ800), brightness(brightness)
+    : pixels(NUM_LEDS, pin, PIXEL_TYPE), brightness(brightness)
 {
 }
 
