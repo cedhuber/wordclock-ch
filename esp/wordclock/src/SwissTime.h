@@ -16,7 +16,7 @@ namespace swiss
         "VORXABQHALBI",
         "EISQZWÖIPDRÜ",
         "VIERIWFÜFINS",
-        "SÄCHSIZSIBNI",
+        "SÄCHSIZSEBNI",
         "ACHTIBNÜNIRO",
         "ZÄHNIQELFIGT",
         "ZWÖLFIKPXRMU",
@@ -77,7 +77,7 @@ namespace swiss
         {5, 0, 5},  // VIERI
         {5, 6, 4},  // FÜFI
         {6, 0, 6},  // SÄCHSI
-        {6, 7, 5},  // SIBNI
+        {6, 7, 5},  // SEBNI
         {7, 0, 5},  // ACHTI
         {7, 6, 4},  // NÜNI
         {8, 0, 5},  // ZÄHNI
