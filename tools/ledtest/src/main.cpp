@@ -2,7 +2,7 @@
 // Safe on USB power: only a few LEDs are lit at a time, at low brightness.
 //
 // Sequence (repeats):
-//  1. One LED runs along the strip in red, then green, then blue.
+//  1. One LED runs along the strip, 1 s per LED; each LED shows red, green, blue.
 //     A LED that stays dark or shows the wrong colour is broken, and every LED
 //     after a broken data line stays dark too.
 //  2. Every 10th LED lights white for 5 s (LED 0, 10, 20, ...) to help counting.
@@ -23,18 +23,21 @@ const uint8_t ALL_ON_LEVEL = 6; // dim white for the whole strip (~0.3 A on 160 
 
 Adafruit_NeoPixel strip(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
 
-void chase(uint32_t color, const char *name)
+// Each LED shows red, green and blue for 1/3 s each (1 s per LED), then the next one.
+void walk()
 {
-    Serial.printf("Running LED: %s\n", name);
+    Serial.println("Running LED: red / green / blue, 1 s per LED");
+    const uint32_t colors[3] = {strip.Color(LEVEL, 0, 0), strip.Color(0, LEVEL, 0), strip.Color(0, 0, LEVEL)};
     for (uint16_t i = 0; i < NUM_LEDS; ++i)
     {
-        strip.clear();
-        strip.setPixelColor(i, color);
-        strip.show();
-        if (i % 10 == 0)
-            Serial.printf("  LED %u\n", i);
-        delay(40);
-        yield();
+        Serial.printf("  LED %u\n", i);
+        for (uint8_t c = 0; c < 3; ++c)
+        {
+            strip.clear();
+            strip.setPixelColor(i, colors[c]);
+            strip.show();
+            delay(333);
+        }
     }
 }
 
@@ -50,9 +53,7 @@ void setup()
 
 void loop()
 {
-    chase(strip.Color(LEVEL, 0, 0), "red");
-    chase(strip.Color(0, LEVEL, 0), "green");
-    chase(strip.Color(0, 0, LEVEL), "blue");
+    walk();
 
     Serial.println("Every 10th LED white (0, 10, 20, ...)");
     strip.clear();
