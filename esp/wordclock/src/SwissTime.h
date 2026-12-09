@@ -11,16 +11,16 @@ namespace swiss
     // Letter grid, 12 x 11, row 0 = top. Must match the printed faceplate.
     static const char *const GRID[11] = {
         "ESKISCHAFÜFT",
-        "ZÄHBVIERTELQ",
+        "ZÄHBVIERTELM",
         "ZWÄNZGXVORAB",
-        "HALBIXEISDRÜ",
-        "ZWÖIPVIERIMK",
-        "FÜFIASÄCHSIL",
-        "SIBNIOACHTIZ",
-        "NÜNIGZÄHNITE",
-        "ELFIRZWÖLFIN",
-        "MORGEKAABIGS",
-        "TICK····TACK",
+        "HALBIQEISTRP",
+        "ZWÖIXDRÜKMUP",
+        "VIERIWFÜFINS",
+        "SÄCHSIZSIBNI",
+        "ACHTIBNÜNIRO",
+        "ZÄHNIQELFIGT",
+        "ZWÖLFIAMRSTO",
+        "KLNR····OYPS",
     };
 
     enum Word : uint8_t
@@ -46,8 +46,6 @@ namespace swiss
         HOUR_10,
         HOUR_11,
         HOUR_12,
-        MORGE,
-        AABIG,
         DOT_1,
         DOT_2,
         DOT_3,
@@ -75,18 +73,16 @@ namespace swiss
         {3, 0, 5},  // HALBI
         {3, 6, 3},  // EIS
         {4, 0, 4},  // ZWÖI
-        {3, 9, 3},  // DRÜ
-        {4, 5, 5},  // VIERI
-        {5, 0, 4},  // FÜFI
-        {5, 5, 6},  // SÄCHSI
-        {6, 0, 5},  // SIBNI
-        {6, 6, 5},  // ACHTI
-        {7, 0, 4},  // NÜNI
-        {7, 5, 5},  // ZÄHNI
-        {8, 0, 4},  // ELFI
-        {8, 5, 6},  // ZWÖLFI
-        {9, 0, 5},  // MORGE
-        {9, 6, 5},  // AABIG
+        {4, 5, 3},  // DRÜ
+        {5, 0, 5},  // VIERI
+        {5, 6, 4},  // FÜFI
+        {6, 0, 6},  // SÄCHSI
+        {6, 7, 5},  // SIBNI
+        {7, 0, 5},  // ACHTI
+        {7, 6, 4},  // NÜNI
+        {8, 0, 5},  // ZÄHNI
+        {8, 6, 4},  // ELFI
+        {9, 0, 6},  // ZWÖLFI
         {10, 4, 1}, // dot 1
         {10, 5, 1}, // dot 2
         {10, 6, 1}, // dot 3

@@ -21,7 +21,7 @@ static std::vector<std::string> splitUtf8(const char *s)
 static const char *EXPECTED[WORD_COUNT] = {
     "ES", "ISCH", "FÜF", "ZÄH", "VIERTEL", "ZWÄNZG", "VOR", "AB", "HALBI",
     "EIS", "ZWÖI", "DRÜ", "VIERI", "FÜFI", "SÄCHSI", "SIBNI", "ACHTI", "NÜNI", "ZÄHNI", "ELFI", "ZWÖLFI",
-    "MORGE", "AABIG", "·", "·", "·", "·"};
+    "·", "·", "·", "·"};
 
 static std::string wordText(Word w)
 {
