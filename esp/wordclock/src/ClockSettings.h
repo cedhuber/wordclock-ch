@@ -27,4 +27,17 @@ struct ClockSettings
 
 extern ClockSettings settings;
 
+// Effect settings, stored in their own flash area behind ClockSettings, so adding
+// them did not reset the clock settings (and the WiFi) of existing clocks.
+struct EffectSettings
+{
+    char scrollText[97] = "ECH HA DI GÄRN *"; // UTF-8, up to 64 characters
+    uint8_t brightness = 30;                  // percent, for the full-screen effects
+
+    void load();
+    void save();
+};
+
+extern EffectSettings effectSettings;
+
 #endif

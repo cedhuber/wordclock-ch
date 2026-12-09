@@ -8,14 +8,15 @@
 #include <ESPmDNS.h>
 #endif
 
-WebPortal::WebPortal(NetworkManager *network, WordClock *clock)
-    : server(80), network(network), clock(clock) {}
+WebPortal::WebPortal(NetworkManager *network, WordClock *clock, fx::Effects *effects)
+    : server(80), network(network), clock(clock), effects(effects) {}
 
 void WebPortal::setup()
 {
     server.on("/", HTTP_GET, [this]() { handleRoot(); });
     server.on("/save", HTTP_POST, [this]() { handleSave(); });
     server.on("/settime", HTTP_POST, [this]() { handleSetTime(); });
+    server.on("/mode", HTTP_POST, [this]() { handleMode(); });
     server.onNotFound([this]() { handleCaptive(); });
     server.begin();
 }
@@ -81,7 +82,7 @@ String WebPortal::page()
     snprintf(timeText, sizeof(timeText), "%02d:%02d", now.tm_hour, now.tm_min);
 
     String h;
-    h.reserve(4500);
+    h.reserve(6000);
     h += F("<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>"
            "<meta name='viewport' content='width=device-width,initial-scale=1'><title>Wortuhr</title><style>"
            "body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px;max-width:480px;margin:auto}"
@@ -96,7 +97,26 @@ String WebPortal::page()
     h += network->hasTime() ? String("Zeit: ") + timeText : String("Zeit noch unbekannt");
     h += network->isConnected() ? String(" &middot; WLAN ") + htmlEscape(WiFi.SSID().c_str()) + " (" + network->localIp() + ")"
                                 : String(" &middot; Einrichtungs-Hotspot aktiv");
-    h += F("</p><form method='post' action='/save'>");
+    h += F("</p>");
+
+    // Effects and scrolling text: applied right away, the clock comes back after a restart.
+    h += F("<form method='post' action='/mode'><fieldset><legend>Anzeige-Modus</legend><select name='mode' onchange='this.form.submit()'>");
+    for (uint8_t m = 0; m < fx::MODE_COUNT; ++m)
+    {
+        h += "<option value='" + String(m) + "'" + (m == effects->mode() ? " selected" : "") + ">";
+        h += fx::modeName(m);
+        h += F("</option>");
+    }
+    h += F("</select><label>Lauftext <span class='muted'>(A-Z, 0-9, ÄÖÜ, * = Herz)</span></label><input type='text' name='text' maxlength='64' value='");
+    h += htmlEscape(effectSettings.scrollText);
+    h += F("'><label>Helligkeit Effekte: <span id='ev'>");
+    h += String(effectSettings.brightness);
+    h += F("</span>%</label><input type='range' min='1' max='100' name='fxb' value='");
+    h += String(effectSettings.brightness);
+    h += F("' oninput='ev.textContent=this.value'><p class='muted'>Volle Helligkeit über die ganze Fläche braucht viel Strom, "
+           "am USB-Anschluss besser unter 30% bleiben.</p><button type='submit'>Anzeigen</button></fieldset></form>");
+
+    h += F("<form method='post' action='/save'>");
 
     h += F("<fieldset><legend>Farbe</legend><div class='check'><input type='color' name='color' value='");
     h += color;
@@ -218,6 +238,29 @@ void WebPortal::handleSetTime()
             clock->invalidate();
         }
     }
+    server.sendHeader("Location", "/", true);
+    server.send(303, "text/plain", "");
+}
+
+void WebPortal::handleMode()
+{
+    EffectSettings before = effectSettings;
+    if (server.hasArg("text"))
+    {
+        String text = server.arg("text");
+        text.trim();
+        if (text.length() < sizeof(effectSettings.scrollText))
+        {
+            memset(effectSettings.scrollText, 0, sizeof(effectSettings.scrollText));
+            strncpy(effectSettings.scrollText, text.c_str(), sizeof(effectSettings.scrollText) - 1);
+        }
+    }
+    effectSettings.brightness = clampArg(server, "fxb", 1, 100, effectSettings.brightness);
+    if (memcmp(&before, &effectSettings, sizeof(EffectSettings)) != 0) // spare the flash
+        effectSettings.save();
+    effects->setText(effectSettings.scrollText);
+    effects->setMode(clampArg(server, "mode", 0, fx::MODE_COUNT - 1, effects->mode()));
+    clock->invalidate();
     server.sendHeader("Location", "/", true);
     server.send(303, "text/plain", "");
 }

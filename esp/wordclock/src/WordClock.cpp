@@ -13,9 +13,10 @@ const uint32_t COLORS[] = {
     0xFFFFFF,
     0xA52A2A};
 
-WordClock::WordClock(ClockDisplayHAL *clockDisplayHAL, NetworkManager *networkManager, GifPlayer *gifPlayer)
+WordClock::WordClock(ClockDisplayHAL *clockDisplayHAL, NetworkManager *networkManager, GifPlayer *gifPlayer, fx::Effects *effects)
     : lastHour(-1), lastShownMinute(-1), lastShownHour(-1), forceRedraw(true), lastSetupBlink(false),
-      clockDisplayHAL(clockDisplayHAL), networkManager(networkManager), gifPlayer(gifPlayer), gifDownloaded(false) {}
+      clockDisplayHAL(clockDisplayHAL), networkManager(networkManager), gifPlayer(gifPlayer), effects(effects),
+      gifDownloaded(false), lastEffectFrame(0) {}
 
 void WordClock::setup()
 {
@@ -67,8 +68,30 @@ void WordClock::drawWord(swiss::Word word, uint32_t color)
         frame[clockDisplayHAL->indexOf(pos.col + i, pos.row)] = color;
 }
 
+// Full-screen effect or scrolling text instead of the time, about 40 frames per second.
+void WordClock::displayEffect()
+{
+    unsigned long now = millis();
+    if (now - lastEffectFrame < 25)
+        return;
+    lastEffectFrame = now;
+    effects->draw(now);
+    uint8_t brightness = (uint16_t)(effectSettings.brightness > 100 ? 100 : effectSettings.brightness) * 255 / 100;
+    for (uint8_t y = 0; y < fx::Effects::H; ++y)
+        for (uint8_t x = 0; x < fx::Effects::W; ++x)
+            frame[clockDisplayHAL->indexOf(x, y)] = scale(effects->pixel(x, y), brightness);
+    clockDisplayHAL->render(frame, false);
+    forceRedraw = true; // show the time right away when the clock mode comes back
+}
+
 void WordClock::displayTime()
 {
+    if (effects->mode() != fx::CLOCK)
+    {
+        displayEffect();
+        return;
+    }
+
     struct tm currentTime = networkManager->getLocalTimeStruct();
     int hour = currentTime.tm_hour;
     int minute = currentTime.tm_min;

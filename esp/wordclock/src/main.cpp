@@ -7,17 +7,21 @@
 #include "GifPlayer.h"
 #include "WordClock.h"
 #include "WebPortal.h"
+#include "Effects.h"
 
 NetworkManager networkManager(TIMEZONE, NTP_SERVER);
 ClockDisplayHAL clockDisplayHAL(LED_PIN, 255);
 GifPlayer gifPlayer(&clockDisplayHAL);
-WordClock wordClock(&clockDisplayHAL, &networkManager, &gifPlayer);
-WebPortal webPortal(&networkManager, &wordClock);
+fx::Effects effects;
+WordClock wordClock(&clockDisplayHAL, &networkManager, &gifPlayer, &effects);
+WebPortal webPortal(&networkManager, &wordClock, &effects);
 
 void setup()
 {
   initSerial();
   settings.load();
+  effectSettings.load();
+  effects.setText(effectSettings.scrollText);
   clockDisplayHAL.setup();
   networkManager.setup();
   webPortal.setup();
@@ -29,5 +33,5 @@ void loop()
   networkManager.update();
   webPortal.update();
   wordClock.displayTime();
-  delay(20);
+  delay(5);
 }
