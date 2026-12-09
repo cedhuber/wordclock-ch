@@ -7,6 +7,7 @@ ClockDisplayHAL::ClockDisplayHAL(uint8_t pin, uint8_t brightness)
 
 void ClockDisplayHAL::setup()
 {
+    forgetLastFrame();
     pixels.setBrightness(brightness);
     pixels.begin();
     pixels.show();
@@ -62,5 +63,42 @@ void ClockDisplayHAL::clearPixels(bool show)
 
 void ClockDisplayHAL::show()
 {
+    pixels.show();
+}
+void ClockDisplayHAL::forgetLastFrame()
+{
+    memset(lastFrame, 0, sizeof(lastFrame));
+}
+
+static uint32_t blend(uint32_t a, uint32_t b, uint16_t t) // t: 0..256
+{
+    uint32_t out = 0;
+    for (int shift = 0; shift <= 16; shift += 8)
+    {
+        int ca = (a >> shift) & 0xFF, cb = (b >> shift) & 0xFF;
+        out |= (uint32_t)((ca * (256 - t) + cb * t) >> 8) << shift;
+    }
+    return out;
+}
+
+void ClockDisplayHAL::render(const uint32_t *frame, bool fade)
+{
+    if (fade)
+    {
+        const int steps = 32;
+        for (int s = 1; s < steps; ++s)
+        {
+            uint16_t t = s * 256 / steps;
+            for (uint16_t i = 0; i < NUM_LEDS; ++i)
+                pixels.setPixelColor(i, blend(lastFrame[i], frame[i], t));
+            pixels.show();
+            delay(25);
+        }
+    }
+    for (uint16_t i = 0; i < NUM_LEDS; ++i)
+    {
+        pixels.setPixelColor(i, frame[i]);
+        lastFrame[i] = frame[i];
+    }
     pixels.show();
 }

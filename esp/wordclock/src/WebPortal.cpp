@@ -1,0 +1,223 @@
+#include "WebPortal.h"
+#include "Settings.h"
+#include "ClockSettings.h"
+#include "SerialHelper.h"
+#if defined(ESP8266)
+#include <ESP8266mDNS.h>
+#else
+#include <ESPmDNS.h>
+#endif
+
+WebPortal::WebPortal(NetworkManager *network, WordClock *clock)
+    : server(80), network(network), clock(clock) {}
+
+void WebPortal::setup()
+{
+    server.on("/", HTTP_GET, [this]() { handleRoot(); });
+    server.on("/save", HTTP_POST, [this]() { handleSave(); });
+    server.on("/settime", HTTP_POST, [this]() { handleSetTime(); });
+    server.onNotFound([this]() { handleCaptive(); });
+    server.begin();
+}
+
+void WebPortal::update()
+{
+    if (!mdnsStarted && network->isConnected())
+    {
+        mdnsStarted = MDNS.begin(HOSTNAME);
+        if (mdnsStarted)
+            MDNS.addService("http", "tcp", 80);
+    }
+#if defined(ESP8266)
+    if (mdnsStarted)
+        MDNS.update();
+#endif
+    server.handleClient();
+}
+
+// Every unknown URL leads to the settings page. This makes phones open it by
+// themselves when they join the setup hotspot.
+void WebPortal::handleCaptive()
+{
+    server.sendHeader("Location", String("http://") + network->localIp() + "/", true);
+    server.send(302, "text/plain", "");
+}
+
+static String htmlEscape(const char *s)
+{
+    String out;
+    for (; *s; ++s)
+    {
+        switch (*s)
+        {
+        case '&': out += "&amp;"; break;
+        case '<': out += "&lt;"; break;
+        case '>': out += "&gt;"; break;
+        case '"': out += "&quot;"; break;
+        case '\'': out += "&#39;"; break;
+        default: out += *s;
+        }
+    }
+    return out;
+}
+
+static String hourOptions(uint8_t selected)
+{
+    String out;
+    for (int h = 0; h < 24; ++h)
+    {
+        out += "<option value='" + String(h) + "'" + (h == selected ? " selected" : "") + ">";
+        out += (h < 10 ? "0" : "") + String(h) + ":00</option>";
+    }
+    return out;
+}
+
+String WebPortal::page()
+{
+    char color[8];
+    snprintf(color, sizeof(color), "#%02x%02x%02x", settings.red, settings.green, settings.blue);
+    struct tm now = network->getLocalTimeStruct();
+    char timeText[6];
+    snprintf(timeText, sizeof(timeText), "%02d:%02d", now.tm_hour, now.tm_min);
+
+    String h;
+    h.reserve(4500);
+    h += F("<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>"
+           "<meta name='viewport' content='width=device-width,initial-scale=1'><title>Wortuhr</title><style>"
+           "body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px;max-width:480px;margin:auto}"
+           "h1{font-size:1.4em}fieldset{border:1px solid #333;border-radius:8px;margin:0 0 14px;padding:10px 14px}"
+           "legend{color:#ffd68a}label{display:block;margin:10px 0 4px}input[type=range]{width:100%}"
+           "input[type=text],input[type=password],select{width:100%;padding:8px;box-sizing:border-box;background:#222;color:#eee;border:1px solid #444;border-radius:6px}"
+           "input[type=color]{width:70px;height:40px;border:none;background:none}"
+           ".row{display:flex;gap:10px}.row>div{flex:1}.check{display:flex;gap:8px;align-items:center}.check label{margin:0}"
+           "button{width:100%;padding:12px;font-size:1em;background:#ffd68a;color:#111;border:none;border-radius:8px;margin-top:4px}"
+           ".muted{color:#888;font-size:.9em}</style></head><body>");
+    h += F("<h1>Wortuhr</h1><p class='muted'>");
+    h += network->hasTime() ? String("Zeit: ") + timeText : String("Zeit noch unbekannt");
+    h += network->isConnected() ? String(" &middot; WLAN ") + htmlEscape(WiFi.SSID().c_str()) + " (" + network->localIp() + ")"
+                                : String(" &middot; Einrichtungs-Hotspot aktiv");
+    h += F("</p><form method='post' action='/save'>");
+
+    h += F("<fieldset><legend>Farbe</legend><div class='check'><input type='color' name='color' value='");
+    h += color;
+    h += F("'><input type='checkbox' id='rnd' name='random'");
+    h += settings.randomColors ? " checked" : "";
+    h += F("><label for='rnd'>Zufällige Farbe pro Wort</label></div></fieldset>");
+
+    h += F("<fieldset><legend>Helligkeit</legend><label>Tag: <span id='dv'>");
+    h += String(settings.dayBrightness);
+    h += F("</span>%</label><input type='range' min='1' max='100' name='day' value='");
+    h += String(settings.dayBrightness);
+    h += F("' oninput='dv.textContent=this.value'><label>Nacht: <span id='nv'>");
+    h += String(settings.nightBrightness);
+    h += F("</span>% <span class='muted'>(0 = aus)</span></label><input type='range' min='0' max='100' name='night' value='");
+    h += String(settings.nightBrightness);
+    h += F("' oninput='nv.textContent=this.value'><div class='row'><div><label>Nacht ab</label><select name='ns'>");
+    h += hourOptions(settings.nightStartHour);
+    h += F("</select></div><div><label>bis</label><select name='ne'>");
+    h += hourOptions(settings.nightEndHour);
+    h += F("</select></div></div><p class='muted'>Gleiche Zeit bei ab und bis = kein Nachtmodus.</p></fieldset>");
+
+    h += F("<fieldset><legend>Anzeige</legend><div class='check'><input type='checkbox' id='dots' name='dots'");
+    h += settings.showMinuteDots ? " checked" : "";
+    h += F("><label for='dots'>Minutenpunkte</label></div><div class='check'><input type='checkbox' id='fade' name='fade'");
+    h += settings.fade ? " checked" : "";
+    h += F("><label for='fade'>Sanft überblenden</label></div></fieldset>");
+
+    h += F("<fieldset><legend>WLAN</legend><label>Netzwerk (SSID)</label><input type='text' name='ssid' maxlength='32' value='");
+    h += htmlEscape(settings.wifiSsid[0] ? settings.wifiSsid : WIFI_SSID);
+    h += F("'><label>Passwort</label><input type='password' name='pass' maxlength='64' placeholder='unverändert lassen'>"
+           "<p class='muted'>Nach einer WLAN-Änderung startet die Uhr neu.</p></fieldset>"
+           "<button type='submit'>Speichern</button></form>");
+
+    if (!network->isConnected())
+    {
+        h += F("<form method='post' action='/settime' style='margin-top:14px'><input type='hidden' name='epoch' id='ep'>"
+               "<button type='submit' onclick='ep.value=Math.floor(Date.now()/1000)'>Uhrzeit vom Handy übernehmen</button></form>");
+    }
+    h += F("</body></html>");
+    return h;
+}
+
+void WebPortal::handleRoot()
+{
+    server.send(200, "text/html; charset=utf-8", page());
+}
+
+static uint8_t clampArg(WebServerType &server, const char *name, int lo, int hi, uint8_t fallback)
+{
+    if (!server.hasArg(name))
+        return fallback;
+    long v = server.arg(name).toInt();
+    return (uint8_t)constrain(v, lo, hi);
+}
+
+void WebPortal::handleSave()
+{
+    if (server.hasArg("color"))
+    {
+        String c = server.arg("color");
+        if (c.length() == 7 && c[0] == '#')
+        {
+            uint32_t v = strtoul(c.c_str() + 1, nullptr, 16);
+            settings.red = (v >> 16) & 0xFF;
+            settings.green = (v >> 8) & 0xFF;
+            settings.blue = v & 0xFF;
+        }
+    }
+    settings.randomColors = server.hasArg("random");
+    settings.dayBrightness = clampArg(server, "day", 1, 100, settings.dayBrightness);
+    settings.nightBrightness = clampArg(server, "night", 0, 100, settings.nightBrightness);
+    settings.nightStartHour = clampArg(server, "ns", 0, 23, settings.nightStartHour);
+    settings.nightEndHour = clampArg(server, "ne", 0, 23, settings.nightEndHour);
+    settings.showMinuteDots = server.hasArg("dots");
+    settings.fade = server.hasArg("fade");
+
+    // WiFi: an empty password field keeps the stored password for the same network.
+    bool wifiChanged = false;
+    String ssid = server.arg("ssid");
+    String pass = server.arg("pass");
+    const char *currentSsid = settings.wifiSsid[0] ? settings.wifiSsid : WIFI_SSID;
+    bool sameNetwork = ssid == currentSsid;
+    if (ssid.length() > 0 && ssid.length() < sizeof(settings.wifiSsid) && pass.length() < sizeof(settings.wifiPassword) &&
+        (!sameNetwork || pass.length() > 0))
+    {
+        memset(settings.wifiSsid, 0, sizeof(settings.wifiSsid));
+        memset(settings.wifiPassword, 0, sizeof(settings.wifiPassword));
+        strncpy(settings.wifiSsid, ssid.c_str(), sizeof(settings.wifiSsid) - 1);
+        strncpy(settings.wifiPassword, pass.c_str(), sizeof(settings.wifiPassword) - 1);
+        wifiChanged = true;
+    }
+
+    settings.save();
+    clock->invalidate();
+
+    if (wifiChanged)
+    {
+        server.send(200, "text/html; charset=utf-8",
+                    F("<!DOCTYPE html><meta charset='utf-8'><meta name='viewport' content='width=device-width'>"
+                      "<body style='font-family:sans-serif;background:#111;color:#eee;padding:16px'>"
+                      "<h2>Gespeichert</h2><p>Die Uhr startet neu und verbindet sich mit dem WLAN. "
+                      "Danach erreichst du sie unter <b>http://" HOSTNAME ".local</b>.</p></body>"));
+        delay(1000);
+        ESP.restart();
+        return;
+    }
+    server.sendHeader("Location", "/", true);
+    server.send(303, "text/plain", "");
+}
+
+void WebPortal::handleSetTime()
+{
+    if (server.hasArg("epoch"))
+    {
+        time_t epoch = (time_t)strtoul(server.arg("epoch").c_str(), nullptr, 10);
+        if (epoch > 1700000000)
+        {
+            network->setTime(epoch);
+            clock->invalidate();
+        }
+    }
+    server.sendHeader("Location", "/", true);
+    server.send(303, "text/plain", "");
+}

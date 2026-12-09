@@ -1,6 +1,7 @@
 #include "WordClock.h"
 #include "Settings.h"
 #include "SerialHelper.h"
+#include "ClockSettings.h"
 
 const uint32_t COLORS[] = {
     0xFF0000,
@@ -13,8 +14,8 @@ const uint32_t COLORS[] = {
     0xA52A2A};
 
 WordClock::WordClock(ClockDisplayHAL *clockDisplayHAL, NetworkManager *networkManager, GifPlayer *gifPlayer)
-    : lastHour(-1), lastShownMinute(-1), lastShownHour(-1), clockDisplayHAL(clockDisplayHAL),
-      networkManager(networkManager), gifPlayer(gifPlayer), gifDownloaded(false) {}
+    : lastHour(-1), lastShownMinute(-1), lastShownHour(-1), forceRedraw(true), lastSetupBlink(false),
+      clockDisplayHAL(clockDisplayHAL), networkManager(networkManager), gifPlayer(gifPlayer), gifDownloaded(false) {}
 
 void WordClock::setup()
 {
@@ -24,7 +25,7 @@ void WordClock::setup()
 void WordClock::downloadGIF()
 {
 #if ENABLE_GIF
-    if (!gifDownloaded)
+    if (!gifDownloaded && networkManager->isConnected())
     {
         if (networkManager->downloadGIF(GIF_URL))
         {
@@ -46,11 +47,24 @@ void WordClock::downloadGIF()
 
 uint32_t WordClock::wordColor()
 {
-#ifdef WORD_COLOR
-    return WORD_COLOR;
-#else
-    return COLORS[random(0, sizeof(COLORS) / sizeof(COLORS[0]))];
-#endif
+    if (settings.randomColors)
+        return COLORS[random(0, sizeof(COLORS) / sizeof(COLORS[0]))];
+    return settings.color();
+}
+
+static uint32_t scale(uint32_t color, uint8_t brightness)
+{
+    uint32_t r = ((color >> 16) & 0xFF) * brightness / 255;
+    uint32_t g = ((color >> 8) & 0xFF) * brightness / 255;
+    uint32_t b = (color & 0xFF) * brightness / 255;
+    return (r << 16) | (g << 8) | b;
+}
+
+void WordClock::drawWord(swiss::Word word, uint32_t color)
+{
+    const swiss::WordPosition &pos = swiss::POSITIONS[word];
+    for (uint8_t i = 0; i < pos.len; ++i)
+        frame[clockDisplayHAL->indexOf(pos.col + i, pos.row)] = color;
 }
 
 void WordClock::displayTime()
@@ -59,26 +73,46 @@ void WordClock::displayTime()
     int hour = currentTime.tm_hour;
     int minute = currentTime.tm_min;
 
-    if (hour == lastShownHour && minute == lastShownMinute)
-        return;
+    // While the setup hotspot is open, the minute dots blink blue every second.
+    bool setupBlink = networkManager->isSetupMode() && (millis() / 1000) % 2 == 0;
+    bool timeKnown = networkManager->hasTime();
 
-    if (minute == 0 && hour != lastHour)
+    if (!forceRedraw && hour == lastShownHour && minute == lastShownMinute && setupBlink == lastSetupBlink)
+        return;
+    bool minuteChanged = hour != lastShownHour || minute != lastShownMinute;
+
+#if ENABLE_GIF
+    if (!gifDownloaded && minute % 15 == 0 && minuteChanged)
+        downloadGIF(); // retry, e.g. if WiFi came up later
+#endif
+    if (minute == 0 && hour != lastHour && timeKnown)
     {
         lastHour = hour;
-        if (gifDownloaded)
+        if (gifDownloaded && settings.brightnessFor(hour) > 0)
         {
             gifPlayer->playGIF(4000);
+            clockDisplayHAL->forgetLastFrame();
         }
     }
 
-    clockDisplayHAL->clearPixels(false);
-    swiss::Phrase phrase = swiss::phraseFor(hour, minute, SHOW_MINUTE_DOTS);
-    for (uint8_t i = 0; i < phrase.count; ++i)
+    memset(frame, 0, sizeof(frame));
+    uint8_t brightness = settings.brightnessFor(hour);
+    if (timeKnown && brightness > 0)
     {
-        clockDisplayHAL->displayWord(phrase.words[i], wordColor());
+        swiss::Phrase phrase = swiss::phraseFor(hour, minute, settings.showMinuteDots);
+        for (uint8_t i = 0; i < phrase.count; ++i)
+            drawWord(phrase.words[i], scale(wordColor(), brightness));
     }
-    clockDisplayHAL->show();
+    if (setupBlink)
+    {
+        for (int d = swiss::DOT_1; d <= swiss::DOT_4; ++d)
+            drawWord(static_cast<swiss::Word>(d), 0x000060);
+    }
 
+    clockDisplayHAL->render(frame, settings.fade && minuteChanged && !forceRedraw);
+
+    forceRedraw = false;
+    lastSetupBlink = setupBlink;
     lastShownHour = hour;
     lastShownMinute = minute;
 }
