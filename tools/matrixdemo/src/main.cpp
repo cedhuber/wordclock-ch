@@ -24,7 +24,27 @@ const uint16_t NUM_LEDS = W * H;
 const uint8_t MAX_LEVEL = 28;           // global brightness cap (0-255), safe on USB
 const unsigned long EFFECT_MS = 12000;
 
+#if defined(ESP8266)
+// On the ESP8266 the LED data is sent by the UART1 hardware (always GPIO2 = D4).
+// Unlike bit-banging, interrupts can't disturb the timing, so no random flashes.
+#include <NeoPixelBus.h>
+class Strip
+{
+public:
+    Strip() : bus(NUM_LEDS) {}
+    void begin() { bus.Begin(); }
+    void clear() { bus.ClearTo(RgbColor(0)); }
+    void show() { bus.Show(); }
+    void setPixelColor(uint16_t i, uint8_t r, uint8_t g, uint8_t b) { bus.SetPixelColor(i, RgbColor(r, g, b)); }
+    uint32_t ColorHSV(uint16_t h, uint8_t s = 255, uint8_t v = 255) { return Adafruit_NeoPixel::ColorHSV(h, s, v); }
+
+private:
+    NeoPixelBus<NeoGrbFeature, NeoEsp8266Uart1800KbpsMethod> bus;
+};
+Strip strip;
+#else
 Adafruit_NeoPixel strip(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
+#endif
 
 // Same mapping as ClockDisplayHAL: (0,0) is top left, strip starts bottom right.
 uint16_t xy(uint8_t x, uint8_t y)
