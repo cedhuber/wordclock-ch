@@ -8,6 +8,7 @@ and creates the letter inlays (0-1.2 mm and 1.2-1.6 mm) like the original.
 Usage:
   pip install trimesh manifold3d shapely matplotlib numpy networkx lxml
   python build_faceplate.py Word_clock_faceplate.stl out_dir
+  python build_faceplate.py Word_clock_faceplate.stl out_dir 0.4   (only white PLA: one 0.4 mm letter layer)
 """
 import re
 import sys
@@ -105,7 +106,7 @@ def to_trimesh(man):
     return trimesh.Trimesh(vertices=m.vert_properties[:, :3], faces=m.tri_verts)
 
 
-def main(src, out):
+def main(src, out, white=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     grid = read_grid()
@@ -121,6 +122,20 @@ def main(src, out):
     text = letters_2d(grid)
     plate = plate - to_manifold(extrude(text, -0.5, FRONT + 0.05))
     plate_mesh = to_trimesh(plate)
+
+    if white is not None:
+        # Single-material letters: only a thin white layer at the front, the rest of
+        # each letter stays open so more light gets through.
+        inlay = extrude(text, 0, white)
+        name = f"faceplate_ch_letters_0-{white:g}mm.stl"
+        plate_mesh.export(out / "faceplate_ch_body.stl")
+        inlay.export(out / name)
+        scene = trimesh.Scene()
+        scene.add_geometry(plate_mesh, node_name="Rahmen")
+        scene.add_geometry(inlay, node_name=f"Buchstaben weiss 0-{white:g}mm")
+        scene.export(out / "faceplate_ch.3mf")
+        print("plate watertight:", plate_mesh.is_watertight)
+        return
 
     inlay_low = extrude(text, 0, INLAY_SPLIT)
     inlay_high = extrude(text, INLAY_SPLIT, INLAY_TOP)
@@ -138,4 +153,5 @@ def main(src, out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    # optional third argument: thickness in mm of a single white letter layer
+    main(sys.argv[1], sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else None)
