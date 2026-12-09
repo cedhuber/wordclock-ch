@@ -10,23 +10,23 @@ namespace swiss
 {
     // Letter grid, 12 x 11, row 0 = top. Must match the printed faceplate.
     static const char *const GRID[11] = {
-        "ESKISCHYPRNQ",
-        "FÜFKZWÄNZGTO",
-        "ZÄHBVIERTELM",
-        "VORXABQHALBI",
-        "EISQZWÖIPDRÜ",
-        "VIERIWFÜFINS",
-        "SÄCHSIZSEBNI",
-        "ACHTIBNÜNIRO",
-        "ZÄHNIQELFIGT",
-        "ZWÖLFIKPXRMU",
+        "ESKESCHLECHZ",
+        "FÜFOZWÄNZGHA",
+        "MZÄHUVIERTEL",
+        "PVORABSHALBI",
+        "EISZWÖIKDRÜT",
+        "VIERIKFÜFIDI",
+        "SÄCHSIRSEBNI",
+        "UACHTIRNÜNIP",
+        "KZÄHNIELFIOM",
+        "ZWÖLFIKGÄRNE",
         "KLNR····OYPS",
     };
 
     enum Word : uint8_t
     {
         ES,
-        ISCH,
+        ESCH,
         FUEF,
         ZAEH,
         VIERTEL,
@@ -63,24 +63,24 @@ namespace swiss
     // Position of every word in GRID, indexed by Word.
     static const WordPosition POSITIONS[WORD_COUNT] = {
         {0, 0, 2},  // ES
-        {0, 3, 4},  // ISCH
+        {0, 3, 4},  // ESCH
         {1, 0, 3},  // FÜF
-        {2, 0, 3},  // ZÄH
-        {2, 4, 7},  // VIERTEL
+        {2, 1, 3},  // ZÄH
+        {2, 5, 7},  // VIERTEL
         {1, 4, 6},  // ZWÄNZG
-        {3, 0, 3},  // VOR
+        {3, 1, 3},  // VOR
         {3, 4, 2},  // AB
         {3, 7, 5},  // HALBI
         {4, 0, 3},  // EIS
-        {4, 4, 4},  // ZWÖI
-        {4, 9, 3},  // DRÜ
+        {4, 3, 4},  // ZWÖI
+        {4, 8, 3},  // DRÜ
         {5, 0, 5},  // VIERI
         {5, 6, 4},  // FÜFI
         {6, 0, 6},  // SÄCHSI
         {6, 7, 5},  // SEBNI
-        {7, 0, 5},  // ACHTI
-        {7, 6, 4},  // NÜNI
-        {8, 0, 5},  // ZÄHNI
+        {7, 1, 5},  // ACHTI
+        {7, 7, 4},  // NÜNI
+        {8, 1, 5},  // ZÄHNI
         {8, 6, 4},  // ELFI
         {9, 0, 6},  // ZWÖLFI
         {10, 4, 1}, // dot 1
@@ -104,7 +104,7 @@ namespace swiss
         Phrase p;
         p.count = 0;
         p.add(ES);
-        p.add(ISCH);
+        p.add(ESCH);
 
         int step = (minute / 5) * 5;
         int hour = hour24 % 12;

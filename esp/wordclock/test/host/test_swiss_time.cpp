@@ -19,7 +19,7 @@ static std::vector<std::string> splitUtf8(const char *s)
 }
 
 static const char *EXPECTED[WORD_COUNT] = {
-    "ES", "ISCH", "FÜF", "ZÄH", "VIERTEL", "ZWÄNZG", "VOR", "AB", "HALBI",
+    "ES", "ESCH", "FÜF", "ZÄH", "VIERTEL", "ZWÄNZG", "VOR", "AB", "HALBI",
     "EIS", "ZWÖI", "DRÜ", "VIERI", "FÜFI", "SÄCHSI", "SEBNI", "ACHTI", "NÜNI", "ZÄHNI", "ELFI", "ZWÖLFI",
     "·", "·", "·", "·"};
 
@@ -50,24 +50,24 @@ int main()
         if (wordText((Word)w) != EXPECTED[w]) { printf("word %d is %s, expected %s\n", w, wordText((Word)w).c_str(), EXPECTED[w]); fail++; }
 
     struct { int h, m; const char *text; } cases[] = {
-        {3, 0, "ES ISCH DRÜ"},
-        {15, 0, "ES ISCH DRÜ"},
-        {0, 0, "ES ISCH ZWÖLFI"},
-        {12, 3, "ES ISCH ZWÖLFI · · ·"},
-        {3, 5, "ES ISCH FÜF AB DRÜ"},
-        {3, 10, "ES ISCH ZÄH AB DRÜ"},
-        {3, 15, "ES ISCH VIERTEL AB DRÜ"},
-        {3, 20, "ES ISCH ZWÄNZG AB DRÜ"},
-        {3, 25, "ES ISCH FÜF VOR HALBI VIERI"},
-        {3, 30, "ES ISCH HALBI VIERI"},
-        {3, 35, "ES ISCH FÜF AB HALBI VIERI"},
-        {3, 40, "ES ISCH ZWÄNZG VOR VIERI"},
-        {3, 45, "ES ISCH VIERTEL VOR VIERI"},
-        {3, 50, "ES ISCH ZÄH VOR VIERI"},
-        {3, 59, "ES ISCH FÜF VOR VIERI · · · ·"},
-        {11, 45, "ES ISCH VIERTEL VOR ZWÖLFI"},
-        {23, 55, "ES ISCH FÜF VOR ZWÖLFI"},
-        {12, 30, "ES ISCH HALBI EIS"},
+        {3, 0, "ES ESCH DRÜ"},
+        {15, 0, "ES ESCH DRÜ"},
+        {0, 0, "ES ESCH ZWÖLFI"},
+        {12, 3, "ES ESCH ZWÖLFI · · ·"},
+        {3, 5, "ES ESCH FÜF AB DRÜ"},
+        {3, 10, "ES ESCH ZÄH AB DRÜ"},
+        {3, 15, "ES ESCH VIERTEL AB DRÜ"},
+        {3, 20, "ES ESCH ZWÄNZG AB DRÜ"},
+        {3, 25, "ES ESCH FÜF VOR HALBI VIERI"},
+        {3, 30, "ES ESCH HALBI VIERI"},
+        {3, 35, "ES ESCH FÜF AB HALBI VIERI"},
+        {3, 40, "ES ESCH ZWÄNZG VOR VIERI"},
+        {3, 45, "ES ESCH VIERTEL VOR VIERI"},
+        {3, 50, "ES ESCH ZÄH VOR VIERI"},
+        {3, 59, "ES ESCH FÜF VOR VIERI · · · ·"},
+        {11, 45, "ES ESCH VIERTEL VOR ZWÖLFI"},
+        {23, 55, "ES ESCH FÜF VOR ZWÖLFI"},
+        {12, 30, "ES ESCH HALBI EIS"},
     };
     for (auto &c : cases)
         if (say(c.h, c.m) != c.text) { printf("%02d:%02d -> '%s', expected '%s'\n", c.h, c.m, say(c.h, c.m).c_str(), c.text); fail++; }

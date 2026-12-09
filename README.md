@@ -1,7 +1,7 @@
 # Word Clock – Schwiizerdütsch
 
 Fork of [johniak/word-clock](https://github.com/johniak/word-clock) that tells the time in Swiss German
-("ES ISCH FÜF AB DRÜ") on the same 12 x 11 LED hardware.
+("ES ESCH FÜF AB DRÜ") on the same 12 x 11 LED hardware.
 
 ![Faceplate preview, 14:07](faceplate/preview_14-07.png)
 
