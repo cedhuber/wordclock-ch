@@ -2,11 +2,13 @@
 // Not part of the clock firmware. Brightness is kept low for USB power.
 //
 // Effects, ~12 s each, in a loop:
-//   rainbow, plasma, matrix rain, fire, scrolling text, beating heart
+//   rainbow, rotating 3D cube, plasma, matrix rain, starfield, fire,
+//   game of life, ripples, beating heart
 
 #include <Arduino.h>
 #include <Adafruit_NeoPixel.h>
 #include <math.h>
+#include <string.h>
 
 #ifndef LED_PIN
 #define LED_PIN 2 // NodeMCU D4
@@ -16,7 +18,6 @@ const uint8_t W = 12, H = 11;
 const uint16_t NUM_LEDS = W * H;
 const uint8_t MAX_LEVEL = 28;           // global brightness cap (0-255), safe on USB
 const unsigned long EFFECT_MS = 12000;
-const char *TEXT = "GRÜEZI * SCHWIIZER WORTUHR * ";
 
 Adafruit_NeoPixel strip(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
 
@@ -134,77 +135,156 @@ void fire(unsigned long t)
         }
 }
 
-// 5x7 font, one byte per column, bit 0 = top row
-const uint8_t FONT[][5] = {
-    {0x7E, 0x11, 0x11, 0x11, 0x7E}, {0x7F, 0x49, 0x49, 0x49, 0x36}, {0x3E, 0x41, 0x41, 0x41, 0x22}, // A B C
-    {0x7F, 0x41, 0x41, 0x22, 0x1C}, {0x7F, 0x49, 0x49, 0x49, 0x41}, {0x7F, 0x09, 0x09, 0x09, 0x01}, // D E F
-    {0x3E, 0x41, 0x49, 0x49, 0x7A}, {0x7F, 0x08, 0x08, 0x08, 0x7F}, {0x00, 0x41, 0x7F, 0x41, 0x00}, // G H I
-    {0x20, 0x40, 0x41, 0x3F, 0x01}, {0x7F, 0x08, 0x14, 0x22, 0x41}, {0x7F, 0x40, 0x40, 0x40, 0x40}, // J K L
-    {0x7F, 0x02, 0x0C, 0x02, 0x7F}, {0x7F, 0x04, 0x08, 0x10, 0x7F}, {0x3E, 0x41, 0x41, 0x41, 0x3E}, // M N O
-    {0x7F, 0x09, 0x09, 0x09, 0x06}, {0x3E, 0x41, 0x51, 0x21, 0x5E}, {0x7F, 0x09, 0x19, 0x29, 0x46}, // P Q R
-    {0x46, 0x49, 0x49, 0x49, 0x31}, {0x01, 0x01, 0x7F, 0x01, 0x01}, {0x3F, 0x40, 0x40, 0x40, 0x3F}, // S T U
-    {0x1F, 0x20, 0x40, 0x20, 0x1F}, {0x3F, 0x40, 0x38, 0x40, 0x3F}, {0x63, 0x14, 0x08, 0x14, 0x63}, // V W X
-    {0x07, 0x08, 0x70, 0x08, 0x07}, {0x61, 0x51, 0x49, 0x45, 0x43},                                 // Y Z
-};
-const uint8_t HEART_GLYPH[5] = {0x06, 0x0F, 0x1E, 0x0F, 0x06};
-const uint8_t SPACE_GLYPH[5] = {0, 0, 0, 0, 0};
 
-struct Glyph
-{
-    const uint8_t *cols;
-    bool umlaut;
-    bool heart;
-};
+// ---------- 3D cube ----------
 
-// Decodes TEXT (UTF-8) into glyphs: A-Z, Ä Ö Ü, '*' = heart, everything else = space.
-int decode(Glyph *out, int maxGlyphs)
+// Draws a line with soft (anti-aliased) edges by sampling along it.
+void line(float x0, float y0, float x1, float y1, uint16_t hue)
 {
-    int n = 0;
-    for (const unsigned char *p = (const unsigned char *)TEXT; *p && n < maxGlyphs; ++p)
+    float len = sqrtf((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+    int steps = (int)(len * 3) + 1;
+    for (int i = 0; i <= steps; ++i)
     {
-        Glyph g = {SPACE_GLYPH, false, false};
-        if (*p >= 'A' && *p <= 'Z')
-            g.cols = FONT[*p - 'A'];
-        else if (*p == '*')
-            g = {HEART_GLYPH, false, true};
-        else if (*p == 0xC3 && p[1])
-        {
-            ++p;
-            char base = *p == 0x84 ? 'A' : *p == 0x96 ? 'O' : *p == 0x9C ? 'U' : 0;
-            if (base)
-                g = {FONT[base - 'A'], true, false};
-        }
-        out[n++] = g;
+        float t = (float)i / steps;
+        int x = (int)roundf(x0 + (x1 - x0) * t), y = (int)roundf(y0 + (y1 - y0) * t);
+        setHue(x, y, hue);
     }
-    return n;
 }
 
-void scrollText(unsigned long t)
+void cube(unsigned long t)
 {
-    static Glyph glyphs[64];
-    static int count = decode(glyphs, 64);
-    const int top = 3; // glyph rows 3-9, umlaut dots in row 1
-    int total = count * 6;
-    int offset = (t / 110) % (total + W) - W;
+    static const int8_t V[8][3] = {{-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
+                                   {-1, -1, 1},  {1, -1, 1},  {1, 1, 1},  {-1, 1, 1}};
+    static const uint8_t E[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6},
+                                     {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+    float a = t * 0.0011f, b = t * 0.0007f, c = t * 0.0005f;
+    float px[8], py[8], pz[8];
+    for (int i = 0; i < 8; ++i)
+    {
+        float x = V[i][0], y = V[i][1], z = V[i][2];
+        float y1 = y * cosf(a) - z * sinf(a), z1 = y * sinf(a) + z * cosf(a); // rotate X
+        float x2 = x * cosf(b) + z1 * sinf(b), z2 = -x * sinf(b) + z1 * cosf(b); // rotate Y
+        float x3 = x2 * cosf(c) - y1 * sinf(c), y3 = x2 * sinf(c) + y1 * cosf(c); // rotate Z
+        float f = 9.0f / (z2 + 5.0f); // perspective
+        px[i] = 5.5f + x3 * f * 1.1f;
+        py[i] = 5.0f + y3 * f * 1.1f;
+        pz[i] = z2;
+    }
+    strip.clear();
+    for (int e = 0; e < 12; ++e)
+    {
+        int i = E[e][0], j = E[e][1];
+        float depth = (pz[i] + pz[j]) / 2; // nearer edges in warmer colours
+        line(px[i], py[i], px[j], py[j], (uint16_t)(t * 8 + (depth + 1.8f) * 6000));
+    }
+}
+
+// ---------- game of life ----------
+
+bool life[W][H];
+
+void seedLife()
+{
+    for (int x = 0; x < W; ++x)
+        for (int y = 0; y < H; ++y)
+            life[x][y] = random(100) < 35;
+}
+
+void gameOfLife(unsigned long t)
+{
+    static unsigned long last = 0;
+    static int stale = 0;
+    if (t < 20) { seedLife(); stale = 0; }
+    if (t - last < 250 && t >= 20)
+        return;
+    last = t;
+    bool next[W][H];
+    int alive = 0, changed = 0;
+    for (int x = 0; x < W; ++x)
+        for (int y = 0; y < H; ++y)
+        {
+            int n = 0;
+            for (int dx = -1; dx <= 1; ++dx)
+                for (int dy = -1; dy <= 1; ++dy)
+                    if ((dx || dy) && life[(x + dx + W) % W][(y + dy + H) % H])
+                        ++n;
+            next[x][y] = life[x][y] ? (n == 2 || n == 3) : n == 3;
+            alive += next[x][y];
+            changed += next[x][y] != life[x][y];
+        }
+    memcpy(life, next, sizeof(life));
+    stale = changed < 3 ? stale + 1 : 0;
+    if (alive < 4 || stale > 8)
+        seedLife();
     strip.clear();
     for (int x = 0; x < W; ++x)
-    {
-        int col = x + offset;
-        if (col < 0 || col >= total || col % 6 == 5)
-            continue;
-        const Glyph &g = glyphs[col / 6];
-        int c = col % 6;
-        uint16_t hue = (col * 1500 + t * 10);
-        for (int r = 0; r < 7; ++r)
-            if (g.cols[c] & (1 << r))
+        for (int y = 0; y < H; ++y)
+            if (life[x][y])
+                setHue(x, y, (x * 4000 + y * 2500 + t * 5));
+}
+
+// ---------- ripples ----------
+
+void ripples(unsigned long t)
+{
+    static float cx[3], cy[3];
+    static unsigned long born[3];
+    for (int i = 0; i < 3; ++i)
+        if (t < 20 || (t >= born[i] && t - born[i] > 2400))
+        {
+            cx[i] = random(W);
+            cy[i] = random(H);
+            born[i] = t + i * 800;
+        }
+    strip.clear();
+    for (int y = 0; y < H; ++y)
+        for (int x = 0; x < W; ++x)
+        {
+            float v = 0;
+            for (int i = 0; i < 3; ++i)
             {
-                if (g.heart)
-                    set(x, top + r, 255, 0, 40);
-                else
-                    setHue(x, top + r, hue);
+                if (t < born[i])
+                    continue;
+                float r = (t - born[i]) / 250.0f;
+                float d = sqrtf((x - cx[i]) * (x - cx[i]) + (y - cy[i]) * (y - cy[i]));
+                float ring = 1.0f - fabsf(d - r);
+                if (ring > 0)
+                    v += ring * (1.0f - r / 10.0f);
             }
-        if (g.umlaut && (c == 1 || c == 3))
-            setHue(x, top - 2, hue);
+            if (v > 0)
+                set(x, y, 0, (uint8_t)(120 * fminf(v, 1)), (uint8_t)(255 * fminf(v, 1)));
+        }
+}
+
+// ---------- starfield ----------
+
+void starfield(unsigned long t)
+{
+    static float sx[24], sy[24], sz[24];
+    static bool init = false;
+    if (!init || t < 20)
+    {
+        for (int i = 0; i < 24; ++i)
+        {
+            sx[i] = random(-100, 100) / 20.0f;
+            sy[i] = random(-100, 100) / 20.0f;
+            sz[i] = random(10, 100) / 10.0f;
+        }
+        init = true;
+    }
+    strip.clear();
+    for (int i = 0; i < 24; ++i)
+    {
+        sz[i] -= 0.08f;
+        if (sz[i] < 0.3f)
+        {
+            sx[i] = random(-100, 100) / 20.0f;
+            sy[i] = random(-100, 100) / 20.0f;
+            sz[i] = 10;
+        }
+        int x = (int)roundf(5.5f + sx[i] / sz[i] * 4), y = (int)roundf(5 + sy[i] / sz[i] * 4);
+        uint8_t v = (uint8_t)fminf(255, 2550 / (sz[i] * 10));
+        set(x, y, v, v, v);
     }
 }
 
@@ -233,8 +313,8 @@ void heart(unsigned long t)
 }
 
 typedef void (*Effect)(unsigned long);
-Effect effects[] = {rainbow, plasma, matrixRain, fire, scrollText, heart};
-const char *names[] = {"rainbow", "plasma", "matrix rain", "fire", "scrolling text", "heart"};
+Effect effects[] = {rainbow, cube, plasma, matrixRain, starfield, fire, gameOfLife, ripples, heart};
+const char *names[] = {"rainbow", "3D cube", "plasma", "matrix rain", "starfield", "fire", "game of life", "ripples", "heart"};
 const int EFFECT_COUNT = sizeof(effects) / sizeof(effects[0]);
 
 void setup()
