@@ -6,9 +6,13 @@ GifPlayer *GifPlayer::instance = nullptr;
 GifPlayer::GifPlayer(ClockDisplayHAL *clockDisplayHAL)
     : clockDisplayHAL(clockDisplayHAL)
 {
+#if ENABLE_GIF
     gif.begin(GIF_PALETTE_RGB888);
+#endif
     instance = this;
 }
+
+#if ENABLE_GIF
 
 void GifPlayer::GIFDraw(GIFDRAW *pDraw)
 {
@@ -82,5 +86,9 @@ void GifPlayer::playGIF(unsigned long durationMs)
         }
     }
 
-    gif.close();
+    gif.reset();
 }
+#else
+bool GifPlayer::loadGIF(uint8_t *, size_t) { return false; }
+void GifPlayer::playGIF(unsigned long) {}
+#endif

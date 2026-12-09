@@ -4,10 +4,27 @@
 #define WIFI_SSID ""
 #define WIFI_PASSWORD ""
 #define USE_SERIAL 1
-#define LED_PIN 13
 
-// Timezone information for Wrocław, Poland
-#define GMT_OFFSET_SEC 3600      // 1 hour offset (CET)
-#define DAYLIGHT_OFFSET_SEC 3600 // Additional 1 hour for daylight saving (CEST)
+// Optional settings. Defaults are in Settings.h.
+
+// Data pin of the LED strip. Default: 13 on ESP32, 2 (= D4) on NodeMCU/ESP8266.
+// #define LED_PIN 13
+
+// 0-255
+// #define LED_BRIGHTNESS 255
+
+// POSIX time zone, default is Switzerland with automatic summer time.
+// #define TIMEZONE "CET-1CEST,M3.5.0,M10.5.0/3"
+// #define NTP_SERVER "ch.pool.ntp.org"
+
+// Light 1-4 dots for the minutes between the 5-minute steps.
+// #define SHOW_MINUTE_DOTS 1
+
+// Fixed colour for all words (0xRRGGBB). Without it every word gets a random colour.
+// #define WORD_COLOR 0xFFFFFF
+
+// Heart GIF at every full hour. Off by default on ESP8266 (not enough RAM).
+// #define ENABLE_GIF 1
+// #define GIF_URL "https://..."
 
 #endif

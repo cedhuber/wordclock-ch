@@ -1,3 +1,27 @@
+# Word Clock – Schwiizerdütsch
+
+Fork of [johniak/word-clock](https://github.com/johniak/word-clock) that tells the time in Swiss German
+("ES ISCH FÜF AB DRÜ") on the same 12 x 11 LED hardware.
+
+![Faceplate preview, 14:07](faceplate/preview_14-07.png)
+
+**What is different from the original**
+- New letter grid and time logic: `esp/wordclock/src/SwissTime.h` (one place for grid, word positions and phrasing).
+- Phrasing: FÜF / ZÄH / VIERTEL / ZWÄNZG AB, FÜF VOR HALBI, HALBI, FÜF AB HALBI, ZWÄNZG / VIERTEL / ZÄH / FÜF VOR.
+  From :25 on, the next hour is shown (HALBI VIERI = 3:30).
+- 4 minute dots in the bottom row for the minutes between the 5-minute steps.
+- Time zone as POSIX string (default Switzerland), summer time switches automatically.
+- Second PlatformIO environment `nodemcuv2` for an ESP8266 NodeMCU (LED data on D4, hourly GIF disabled for lack of RAM).
+- Faceplate as parametric OpenSCAD file: `faceplate/faceplate_ch.scad`.
+- Only the ESP firmware is translated. The Raspberry Pi code is still the English original.
+
+**Build**
+1. Copy `esp/wordclock/src/config.h.example` to `config.h` and enter your WiFi.
+2. Open `esp/wordclock` in VS Code with PlatformIO and build/upload `esp32doit-devkit-v1` or `nodemcuv2`.
+3. Test the time logic on a PC: `g++ -std=c++17 -Iesp/wordclock/src esp/wordclock/test/host/test_swiss_time.cpp && ./a.out`
+
+---
+
 # Word Clock Project
 ## Overview
 The Word Clock project features two main platforms: ESP32 and Raspberry Pi. This project allows you to display the time in a creative word format and includes functionalities for handling GIF animations.

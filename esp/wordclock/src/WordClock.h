@@ -5,6 +5,7 @@
 #include "ClockDisplayHAL.h"
 #include "NetworkManager.h"
 #include "GifPlayer.h"
+#include "SwissTime.h"
 
 class WordClock
 {
@@ -15,16 +16,15 @@ public:
 
 private:
     int lastHour;
-    String allLastHighlightedWords;
+    int lastShownMinute;
+    int lastShownHour;
     ClockDisplayHAL *clockDisplayHAL;
     NetworkManager *networkManager;
     GifPlayer *gifPlayer;
     bool gifDownloaded;
 
     void downloadGIF();
-    void highlightWord(const String &word, uint32_t color = 0xFFFFFF);
-    String getMinutesWord(int minute);
-    uint32_t getRandomColor();
+    uint32_t wordColor();
 };
 
 #endif

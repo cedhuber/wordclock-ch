@@ -1,14 +1,22 @@
 #ifndef NETWORK_MANAGER_H
 #define NETWORK_MANAGER_H
 
-#include <WiFi.h>
+#include <Arduino.h>
 #include <time.h>
+
+#if defined(ESP8266)
+#include <ESP8266WiFi.h>
+#include <ESP8266HTTPClient.h>
+#include <WiFiClientSecure.h>
+#else
+#include <WiFi.h>
 #include <HTTPClient.h>
+#endif
 
 class NetworkManager
 {
 public:
-    NetworkManager(char *ssid, char *password, long gmtOffset_sec, int daylightOffset_sec);
+    NetworkManager(const char *ssid, const char *password, const char *timezone, const char *ntpServer);
     void setup();
     void update();
     struct tm getLocalTimeStruct();
@@ -17,10 +25,10 @@ public:
     size_t getGifBufferSize();
 
 private:
-    char *ssid;
-    char *password;
-    long gmtOffset_sec;
-    int daylightOffset_sec;
+    const char *ssid;
+    const char *password;
+    const char *timezone;
+    const char *ntpServer;
     unsigned long lastSyncTime;
     const unsigned long syncInterval = 86400000;
     uint8_t *gifBuffer = nullptr;

@@ -1,4 +1,5 @@
 #include "WordClock.h"
+#include "Settings.h"
 #include "SerialHelper.h"
 
 const uint32_t COLORS[] = {
@@ -12,7 +13,8 @@ const uint32_t COLORS[] = {
     0xA52A2A};
 
 WordClock::WordClock(ClockDisplayHAL *clockDisplayHAL, NetworkManager *networkManager, GifPlayer *gifPlayer)
-    : clockDisplayHAL(clockDisplayHAL), networkManager(networkManager), gifPlayer(gifPlayer), lastHour(-1), allLastHighlightedWords(""), gifDownloaded(false) {}
+    : lastHour(-1), lastShownMinute(-1), lastShownHour(-1), clockDisplayHAL(clockDisplayHAL),
+      networkManager(networkManager), gifPlayer(gifPlayer), gifDownloaded(false) {}
 
 void WordClock::setup()
 {
@@ -21,20 +23,17 @@ void WordClock::setup()
 
 void WordClock::downloadGIF()
 {
+#if ENABLE_GIF
     if (!gifDownloaded)
     {
-        const char *gifUrl = "https://raw.githubusercontent.com/johniak/word-clock/refs/heads/main/raspberry-pi/heart_art_small.gif";
-        if (networkManager->downloadGIF(gifUrl))
+        if (networkManager->downloadGIF(GIF_URL))
         {
             uint8_t *gifBuffer = networkManager->getGifBuffer();
             size_t gifSize = networkManager->getGifBufferSize();
-            if (gifSize > 0 && gifBuffer != nullptr)
+            if (gifSize > 0 && gifBuffer != nullptr && gifPlayer->loadGIF(gifBuffer, gifSize))
             {
-                if (gifPlayer->loadGIF(gifBuffer, gifSize))
-                {
-                    gifDownloaded = true;
-                    SERIAL_PRINTLN("GIF downloaded and loaded successfully.");
-                }
+                gifDownloaded = true;
+                SERIAL_PRINTLN("GIF downloaded and loaded successfully.");
             }
         }
         else
@@ -42,101 +41,44 @@ void WordClock::downloadGIF()
             SERIAL_PRINTLN("Failed to download GIF.");
         }
     }
+#endif
 }
 
-void WordClock::highlightWord(const String &word, uint32_t color)
+uint32_t WordClock::wordColor()
 {
-    clockDisplayHAL->displayWord(word, color);
-}
-
-String WordClock::getMinutesWord(int minute)
-{
-    if (minute < 5)
-        return "OCLOCK";
-    else if (minute < 10)
-        return "FIVE";
-    else if (minute < 15)
-        return "TEN";
-    else if (minute < 20)
-        return "FIFTEEN";
-    else if (minute < 25)
-        return "TWENTY";
-    else if (minute < 30)
-        return "TWENTYFIVE";
-    else if (minute < 35)
-        return "THIRTY";
-    else if (minute < 40)
-        return "TWENTYFIVE";
-    else if (minute < 45)
-        return "TWENTY";
-    else if (minute < 50)
-        return "FIFTEEN";
-    else if (minute < 55)
-        return "TEN";
-    else
-        return "FIVE";
-}
-
-uint32_t WordClock::getRandomColor()
-{
-    int index = random(0, sizeof(COLORS) / sizeof(COLORS[0]));
-    return COLORS[index];
+#ifdef WORD_COLOR
+    return WORD_COLOR;
+#else
+    return COLORS[random(0, sizeof(COLORS) / sizeof(COLORS[0]))];
+#endif
 }
 
 void WordClock::displayTime()
 {
     struct tm currentTime = networkManager->getLocalTimeStruct();
-    int hour = currentTime.tm_hour % 12;
-    if (hour == 0)
-        hour = 12;
+    int hour = currentTime.tm_hour;
     int minute = currentTime.tm_min;
 
-    clockDisplayHAL->clearPixels(false);
+    if (hour == lastShownHour && minute == lastShownMinute)
+        return;
 
-    if (hour != lastHour && minute == 0)
+    if (minute == 0 && hour != lastHour)
     {
         lastHour = hour;
         if (gifDownloaded)
         {
             gifPlayer->playGIF(4000);
         }
-        clockDisplayHAL->clearPixels(false);
     }
 
-    highlightWord("IT", getRandomColor());
-    highlightWord("IS", getRandomColor());
-    String allHighlightedWords = "ITIS";
+    clockDisplayHAL->clearPixels(false);
+    swiss::Phrase phrase = swiss::phraseFor(hour, minute, SHOW_MINUTE_DOTS);
+    for (uint8_t i = 0; i < phrase.count; ++i)
+    {
+        clockDisplayHAL->displayWord(phrase.words[i], wordColor());
+    }
+    clockDisplayHAL->show();
 
-    if (minute < 5)
-    {
-        highlightWord("OCLOCK", getRandomColor());
-        allHighlightedWords += "OCLOCK";
-    }
-    else if (minute < 35)
-    {
-        highlightWord("PAST", getRandomColor());
-        highlightWord("MINUTES", getRandomColor());
-        allHighlightedWords += "PASTMINUTES";
-    }
-    else
-    {
-        highlightWord("TO", getRandomColor());
-        highlightWord("MINUTES", getRandomColor());
-        allHighlightedWords += "TOMINUTES";
-        hour = (hour + 1) % 12;
-        if (hour == 0)
-            hour = 12;
-    }
-
-    String hourWord = "HOUR_" + String(hour);
-    highlightWord(getMinutesWord(minute), getRandomColor());
-    allHighlightedWords += getMinutesWord(minute);
-    highlightWord(hourWord, getRandomColor());
-    allHighlightedWords += hourWord;
-
-    if (allLastHighlightedWords != allHighlightedWords)
-    {
-        clockDisplayHAL->show();
-        allLastHighlightedWords = allHighlightedWords;
-    }
+    lastShownHour = hour;
+    lastShownMinute = minute;
 }

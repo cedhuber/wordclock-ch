@@ -3,11 +3,12 @@
 
 #define MAX_GIF_SIZE 32768 // 32KB limit
 
-NetworkManager::NetworkManager(char *ssid, char *password, long gmtOffset_sec, int daylightOffset_sec)
-    : ssid(ssid), password(password), gmtOffset_sec(gmtOffset_sec), daylightOffset_sec(daylightOffset_sec), lastSyncTime(0), gifBuffer(nullptr), gifBufferSize(0) {}
+NetworkManager::NetworkManager(const char *ssid, const char *password, const char *timezone, const char *ntpServer)
+    : ssid(ssid), password(password), timezone(timezone), ntpServer(ntpServer), lastSyncTime(0), gifBuffer(nullptr), gifBufferSize(0) {}
 
 void NetworkManager::setup()
 {
+    WiFi.mode(WIFI_STA);
     WiFi.begin(ssid, password);
     while (WiFi.status() != WL_CONNECTED)
     {
@@ -30,11 +31,19 @@ void NetworkManager::update()
 
 void NetworkManager::syncTimeWithNTP()
 {
-    const char *ntpServer = "pool.ntp.org";
-    configTime(gmtOffset_sec, daylightOffset_sec, ntpServer);
+    // The POSIX time zone string handles summer/winter time automatically.
+#if defined(ESP8266)
+    configTime(timezone, ntpServer);
+#else
+    configTzTime(timezone, ntpServer);
+#endif
 
-    struct tm timeinfo;
-    if (!getLocalTime(&timeinfo))
+    // Wait up to 10 s for the first NTP answer.
+    for (int i = 0; i < 20 && time(nullptr) < 1700000000; ++i)
+    {
+        delay(500);
+    }
+    if (time(nullptr) < 1700000000)
     {
         SERIAL_PRINTLN("Failed to obtain time");
     }
@@ -44,16 +53,9 @@ void NetworkManager::syncTimeWithNTP()
 struct tm NetworkManager::getLocalTimeStruct()
 {
     struct tm timeinfo;
-    if (getLocalTime(&timeinfo))
-    {
-        return timeinfo;
-    }
-    else
-    {
-        memset(&timeinfo, 0, sizeof(struct tm));
-        SERIAL_PRINTLN("Failed to obtain local time");
-        return timeinfo;
-    }
+    time_t now = time(nullptr);
+    localtime_r(&now, &timeinfo);
+    return timeinfo;
 }
 
 bool NetworkManager::downloadGIF(const char *gifUrl)
@@ -61,7 +63,13 @@ bool NetworkManager::downloadGIF(const char *gifUrl)
     if (WiFi.status() == WL_CONNECTED)
     {
         HTTPClient http;
+#if defined(ESP8266)
+        static WiFiClientSecure client;
+        client.setInsecure();
+        http.begin(client, gifUrl);
+#else
         http.begin(gifUrl);
+#endif
 
         int httpResponseCode = http.GET();
         if (httpResponseCode == HTTP_CODE_OK)
