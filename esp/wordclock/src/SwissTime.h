@@ -10,17 +10,17 @@ namespace swiss
 {
     // Letter grid, 12 x 11, row 0 = top. Must match the printed faceplate.
     static const char *const GRID[11] = {
-        "ESKISCHAFÜFT",
-        "ZÄHBVIERTELM",
-        "ZWÄNZGXVORAB",
-        "HALBIQEISTRP",
-        "ZWÖIXDRÜKMUP",
+        "ESKISCHYPRNQ",
+        "FÜFNZÄHOLKXB",
+        "QVIERTELUGSY",
+        "ZWÄNZGPKTRMO",
+        "VORXABQHALBI",
+        "EISZWÖIKDRÜN",
         "VIERIWFÜFINS",
         "SÄCHSIZSIBNI",
         "ACHTIBNÜNIRO",
         "ZÄHNIQELFIGT",
-        "ZWÖLFIAMRSTO",
-        "KLNR····OYPS",
+        "ZWÖLFIX····P",
     };
 
     enum Word : uint8_t
@@ -64,29 +64,29 @@ namespace swiss
     static const WordPosition POSITIONS[WORD_COUNT] = {
         {0, 0, 2},  // ES
         {0, 3, 4},  // ISCH
-        {0, 8, 3},  // FÜF
-        {1, 0, 3},  // ZÄH
-        {1, 4, 7},  // VIERTEL
-        {2, 0, 6},  // ZWÄNZG
-        {2, 7, 3},  // VOR
-        {2, 10, 2}, // AB
-        {3, 0, 5},  // HALBI
-        {3, 6, 3},  // EIS
-        {4, 0, 4},  // ZWÖI
-        {4, 5, 3},  // DRÜ
-        {5, 0, 5},  // VIERI
-        {5, 6, 4},  // FÜFI
-        {6, 0, 6},  // SÄCHSI
-        {6, 7, 5},  // SIBNI
-        {7, 0, 5},  // ACHTI
-        {7, 6, 4},  // NÜNI
-        {8, 0, 5},  // ZÄHNI
-        {8, 6, 4},  // ELFI
-        {9, 0, 6},  // ZWÖLFI
-        {10, 4, 1}, // dot 1
-        {10, 5, 1}, // dot 2
-        {10, 6, 1}, // dot 3
-        {10, 7, 1}, // dot 4
+        {1, 0, 3},  // FÜF
+        {1, 4, 3},  // ZÄH
+        {2, 1, 7},  // VIERTEL
+        {3, 0, 6},  // ZWÄNZG
+        {4, 0, 3},  // VOR
+        {4, 4, 2},  // AB
+        {4, 7, 5},  // HALBI
+        {5, 0, 3},  // EIS
+        {5, 3, 4},  // ZWÖI
+        {5, 8, 3},  // DRÜ
+        {6, 0, 5},  // VIERI
+        {6, 6, 4},  // FÜFI
+        {7, 0, 6},  // SÄCHSI
+        {7, 7, 5},  // SIBNI
+        {8, 0, 5},  // ACHTI
+        {8, 6, 4},  // NÜNI
+        {9, 0, 5},  // ZÄHNI
+        {9, 6, 4},  // ELFI
+        {10, 0, 6}, // ZWÖLFI
+        {10, 7, 1}, // dot 1
+        {10, 8, 1}, // dot 2
+        {10, 9, 1}, // dot 3
+        {10, 10, 1},// dot 4
     };
 
     struct Phrase
