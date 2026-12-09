@@ -29,9 +29,6 @@ void chase(uint32_t color, const char *name)
     for (uint16_t i = 0; i < NUM_LEDS; ++i)
     {
         strip.clear();
-        // a short tail of 3 LEDs makes the movement easier to follow
-        for (uint8_t t = 0; t < 3 && t <= i; ++t)
-            strip.setPixelColor(i - t, t == 0 ? color : 0);
         strip.setPixelColor(i, color);
         strip.show();
         if (i % 10 == 0)
