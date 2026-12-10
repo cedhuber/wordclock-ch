@@ -7,7 +7,7 @@
 namespace fx
 {
     static const char *const NAMES[MODE_COUNT] = {
-        "Uhr", "Uhr (Wörter aufpoppen)", "Regenbogen", "3D-Würfel", "Plasma", "Matrix-Regen", "Sternenflug",
+        "Uhr", "Regenbogen", "3D-Würfel", "Plasma", "Matrix-Regen", "Sternenflug",
         "Feuer", "Game of Life", "Wellen", "Herz", "Wortspiel", "Lauftext", "Alle durchlaufen"};
 
     const char *modeName(uint8_t mode) { return mode < MODE_COUNT ? NAMES[mode] : ""; }
@@ -52,7 +52,7 @@ namespace fx
 
     void Effects::setMode(uint8_t mode)
     {
-        if (mode >= MODE_COUNT || mode == CLOCK_POP)
+        if (mode >= MODE_COUNT)
             mode = CLOCK;
         currentMode = mode;
         if (mode != CLOCK)

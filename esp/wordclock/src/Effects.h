@@ -9,7 +9,6 @@ namespace fx
     enum Mode : uint8_t
     {
         CLOCK = 0,
-        CLOCK_POP, // clock, words pop up one by one (handled by WordClock, stored in StyleSettings)
         RAINBOW,
         CUBE,
         PLASMA,
