@@ -78,6 +78,8 @@ void WordClock::displayEffect()
     lastEffectFrame = now;
     effects->draw(now);
     uint8_t brightness = (uint16_t)(effectSettings.brightness > 100 ? 100 : effectSettings.brightness) * 255 / 100;
+    if (effects->usesClockBrightness())
+        brightness = settings.brightnessFor(networkManager->getLocalTimeStruct().tm_hour);
     for (uint8_t y = 0; y < fx::Effects::H; ++y)
         for (uint8_t x = 0; x < fx::Effects::W; ++x)
             frame[clockDisplayHAL->indexOf(x, y)] = scale(effects->pixel(x, y), brightness);

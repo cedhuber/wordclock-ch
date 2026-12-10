@@ -19,6 +19,7 @@ namespace fx
         GAME_OF_LIFE,
         RIPPLES,
         HEART,
+        WORDS, // random words of the faceplate fade in and out, about 4 at a time
         TEXT,
         CYCLE, // all effects (and the text) one after another
         MODE_COUNT
@@ -40,6 +41,8 @@ namespace fx
         // Advances the active effect; afterwards pixel() holds the new picture (full level).
         void draw(unsigned long now);
         uint32_t pixel(uint8_t x, uint8_t y) const { return px[y][x]; }
+        // Word effects light only a few letters, so they use the clock brightness.
+        bool usesClockBrightness() const { return currentMode != CLOCK && running == WORDS; }
 
     private:
         uint8_t currentMode;
@@ -75,6 +78,7 @@ namespace fx
         void gameOfLife(unsigned long t);
         void ripples(unsigned long t);
         void heart(unsigned long t);
+        void words(unsigned long t);
         void scrollText(unsigned long t);
     };
 }

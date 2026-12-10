@@ -1,12 +1,14 @@
 #include "Effects.h"
 #include <math.h>
 #include <string.h>
+#include "SwissTime.h"
+#include "ClockSettings.h"
 
 namespace fx
 {
     static const char *const NAMES[MODE_COUNT] = {
         "Uhr", "Uhr (Wörter aufpoppen)", "Regenbogen", "3D-Würfel", "Plasma", "Matrix-Regen", "Sternenflug",
-        "Feuer", "Game of Life", "Wellen", "Herz", "Lauftext", "Alle durchlaufen"};
+        "Feuer", "Game of Life", "Wellen", "Herz", "Wortspiel", "Lauftext", "Alle durchlaufen"};
 
     const char *modeName(uint8_t mode) { return mode < MODE_COUNT ? NAMES[mode] : ""; }
 
@@ -144,6 +146,7 @@ namespace fx
         case GAME_OF_LIFE: gameOfLife(t); break;
         case RIPPLES: ripples(t); break;
         case HEART: heart(t); break;
+        case WORDS: words(t); break;
         case TEXT: scrollText(t); break;
         }
         first = false;
@@ -464,6 +467,59 @@ namespace fx
             for (int x = 0; x < W; ++x)
                 if (SHAPE[y][x] == 'X')
                     set(x, y + 1, v, 0, v / 8);
+    }
+
+    // Four slots, each shows a random word for 4 s (fading in and out), started 1 s apart.
+    void Effects::words(unsigned long t)
+    {
+        const uint8_t SLOTS = 4;
+        const unsigned long LIFE = 4000, FADE = 700, STAGGER = LIFE / SLOTS;
+        static uint8_t word[SLOTS];
+        static uint32_t color[SLOTS];
+        static long cycle[SLOTS];
+        if (first)
+            for (uint8_t i = 0; i < SLOTS; ++i)
+                cycle[i] = -1;
+        clear();
+        for (uint8_t i = 0; i < SLOTS; ++i)
+        {
+            unsigned long local = t + i * STAGGER;
+            long c = local / LIFE;
+            unsigned long phase = local % LIFE;
+            if (c != cycle[i]) // pick a new word that is not shown right now
+            {
+                cycle[i] = c;
+                uint8_t w;
+                bool used;
+                uint8_t tries = 0;
+                do
+                {
+                    w = random(0, swiss::DOT_1);
+                    used = false;
+                    for (uint8_t k = 0; k < SLOTS; ++k)
+                        if (k != i && cycle[k] >= 0 && word[k] == w)
+                            used = true;
+                } while (used && ++tries < 50);
+                word[i] = w;
+                if (settings.randomColors)
+                {
+                    setHue(0, 0, random(0, 65536));
+                    color[i] = px[0][0];
+                    px[0][0] = 0;
+                }
+                else
+                    color[i] = settings.color();
+            }
+            float level = 1.0f;
+            if (phase < FADE)
+                level = (float)phase / FADE;
+            else if (phase > LIFE - FADE)
+                level = (float)(LIFE - phase) / FADE;
+            uint8_t r = ((color[i] >> 16) & 0xFF) * level, g = ((color[i] >> 8) & 0xFF) * level, b = (color[i] & 0xFF) * level;
+            const swiss::WordPosition &pos = swiss::POSITIONS[word[i]];
+            for (uint8_t k = 0; k < pos.len; ++k)
+                set(pos.col + k, pos.row, r, g, b);
+        }
     }
 
     void Effects::scrollText(unsigned long t)
