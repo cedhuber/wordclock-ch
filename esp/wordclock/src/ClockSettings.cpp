@@ -5,6 +5,7 @@
 ClockSettings settings;
 EffectSettings effectSettings;
 EasterEggSettings easterEgg;
+StyleSettings style;
 
 namespace
 {
@@ -38,7 +39,17 @@ namespace
         EasterEggSettings data;
         uint32_t checksum;
     };
-    static_assert(EGG_OFFSET + sizeof(StoredEgg) <= EEPROM_SIZE, "EasterEggSettings too big");
+    static_assert(EGG_OFFSET + sizeof(StoredEgg) <= 448, "EasterEggSettings too big");
+
+    const size_t STYLE_OFFSET = 448;
+    const uint32_t STYLE_MAGIC = 0x57435354; // "WCST"
+    struct StoredStyle
+    {
+        uint32_t magic;
+        StyleSettings data;
+        uint32_t checksum;
+    };
+    static_assert(STYLE_OFFSET + sizeof(StoredStyle) <= EEPROM_SIZE, "StyleSettings too big");
 
     uint32_t fnv(const void *data, size_t size)
     {
@@ -200,6 +211,31 @@ void EasterEggSettings::save()
     stored.checksum = fnv(&stored.data, sizeof(EasterEggSettings));
     EEPROM.begin(EEPROM_SIZE);
     EEPROM.put(EGG_OFFSET, stored);
+    EEPROM.commit();
+    EEPROM.end();
+}
+
+void StyleSettings::load()
+{
+    EEPROM.begin(EEPROM_SIZE);
+    StoredStyle stored;
+    EEPROM.get(STYLE_OFFSET, stored);
+    EEPROM.end();
+    if (stored.magic == STYLE_MAGIC && stored.checksum == fnv(&stored.data, sizeof(StyleSettings)))
+        *this = stored.data;
+    else
+        *this = StyleSettings();
+}
+
+void StyleSettings::save()
+{
+    StoredStyle stored;
+    memset(&stored, 0, sizeof(stored));
+    stored.magic = STYLE_MAGIC;
+    stored.data = *this;
+    stored.checksum = fnv(&stored.data, sizeof(StyleSettings));
+    EEPROM.begin(EEPROM_SIZE);
+    EEPROM.put(STYLE_OFFSET, stored);
     EEPROM.commit();
     EEPROM.end();
 }
