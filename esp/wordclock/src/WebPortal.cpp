@@ -115,7 +115,8 @@ String WebPortal::page()
     h += F("<form method='post' action='/mode'><fieldset><legend>Anzeige-Modus</legend><select name='mode' onchange='this.form.submit()'>");
     for (uint8_t m = 0; m < fx::MODE_COUNT; ++m)
     {
-        h += "<option value='" + String(m) + "'" + (m == effects->mode() ? " selected" : "") + ">";
+        bool selected = effects->mode() == fx::CLOCK ? (m == (style.popWords ? fx::CLOCK_POP : fx::CLOCK)) : m == effects->mode();
+        h += "<option value='" + String(m) + "'" + (selected ? " selected" : "") + ">";
         h += fx::modeName(m);
         h += F("</option>");
     }
@@ -154,9 +155,7 @@ String WebPortal::page()
     h += settings.showMinuteDots ? " checked" : "";
     h += F("><label for='dots'>Minutenpunkte</label></div><div class='check'><input type='checkbox' id='fade' name='fade'");
     h += settings.fade ? " checked" : "";
-    h += F("><label for='fade'>Sanft überblenden</label></div><div class='check'><input type='checkbox' id='pop' name='pop'");
-    h += style.popWords ? " checked" : "";
-    h += F("><label for='pop'>Wörter einzeln aufpoppen (zufällige Reihenfolge)</label></div></fieldset>");
+    h += F("><label for='fade'>Sanft überblenden</label></div></fieldset>");
 
     h += F("<fieldset><legend>WLAN</legend><label>Netzwerk (SSID)</label><input type='text' name='ssid' maxlength='32' value='");
     h += htmlEscape(settings.wifiSsid[0] ? settings.wifiSsid : WIFI_SSID);
@@ -206,11 +205,7 @@ void WebPortal::handleSave()
     settings.nightEndHour = clampArg(server, "ne", 0, 23, settings.nightEndHour);
     settings.showMinuteDots = server.hasArg("dots");
     settings.fade = server.hasArg("fade");
-    if (style.popWords != server.hasArg("pop"))
-    {
-        style.popWords = server.hasArg("pop");
-        style.save();
-    }
+
 
     // WiFi: an empty password field keeps the stored password for the same network.
     bool wifiChanged = false;
@@ -278,7 +273,17 @@ void WebPortal::handleMode()
     if (memcmp(&before, &effectSettings, sizeof(EffectSettings)) != 0) // spare the flash
         effectSettings.save();
     effects->setText(effectSettings.scrollText);
-    effects->setMode(clampArg(server, "mode", 0, fx::MODE_COUNT - 1, effects->mode()));
+    uint8_t mode = clampArg(server, "mode", 0, fx::MODE_COUNT - 1, effects->mode());
+    if (mode == fx::CLOCK || mode == fx::CLOCK_POP) // the clock style is kept after a restart
+    {
+        bool pop = mode == fx::CLOCK_POP;
+        if (style.popWords != pop)
+        {
+            style.popWords = pop;
+            style.save();
+        }
+    }
+    effects->setMode(mode);
     clock->invalidate();
     server.sendHeader("Location", "/", true);
     server.send(303, "text/plain", "");
