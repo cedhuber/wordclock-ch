@@ -119,7 +119,6 @@ void WordClock::displayTime()
         displayEffect();
         return;
     }
-    updatePop();
 
     struct tm currentTime = networkManager->getLocalTimeStruct();
     int hour = currentTime.tm_hour;
@@ -149,25 +148,12 @@ void WordClock::displayTime()
 
     memset(frame, 0, sizeof(frame));
     uint8_t brightness = settings.brightnessFor(hour);
-    swiss::Phrase phrase = {};
     if (timeKnown && brightness > 0)
-        phrase = swiss::phraseFor(hour, minute, settings.showMinuteDots);
-
-    if (style.popWords && minuteChanged && !forceRedraw && !setupBlink && phrase.count > 0)
     {
-        startPop(phrase, brightness);
-        lastSetupBlink = setupBlink;
-        lastShownHour = hour;
-        lastShownMinute = minute;
-        return;
+        swiss::Phrase phrase = swiss::phraseFor(hour, minute, settings.showMinuteDots);
+        for (uint8_t i = 0; i < phrase.count; ++i)
+            drawWord(phrase.words[i], scale(wordColor(), brightness));
     }
-    popCount = popShown = 0;
-    for (uint8_t i = 0; i < phrase.count; ++i)
-    {
-        wordColors[phrase.words[i]] = scale(wordColor(), brightness);
-        drawWord(phrase.words[i], wordColors[phrase.words[i]]);
-    }
-    shownPhrase = phrase;
     if (setupBlink)
     {
         for (int d = swiss::DOT_1; d <= swiss::DOT_4; ++d)
@@ -180,67 +166,4 @@ void WordClock::displayTime()
     lastSetupBlink = setupBlink;
     lastShownHour = hour;
     lastShownMinute = minute;
-}
-
-static bool contains(const swiss::Phrase &p, swiss::Word w)
-{
-    for (uint8_t i = 0; i < p.count; ++i)
-        if (p.words[i] == w)
-            return true;
-    return false;
-}
-
-void WordClock::startPop(const swiss::Phrase &phrase, uint8_t brightness)
-{
-    // If only the minute dots changed, the words stay and just the new dot pops up.
-    bool sameWords = true;
-    for (uint8_t i = 0; i < phrase.count; ++i)
-        if (phrase.words[i] < swiss::DOT_1 && !contains(shownPhrase, phrase.words[i]))
-            sameWords = false;
-    for (uint8_t i = 0; i < shownPhrase.count; ++i)
-        if (shownPhrase.words[i] < swiss::DOT_1 && !contains(phrase, shownPhrase.words[i]))
-            sameWords = false;
-
-    popCount = 0;
-    popShown = 0;
-    for (uint8_t i = 0; i < phrase.count; ++i)
-    {
-        swiss::Word w = phrase.words[i];
-        if (sameWords && contains(shownPhrase, w))
-            popOrder[popCount++] = w; // already visible, shown right away
-        else
-            wordColors[w] = scale(wordColor(), brightness);
-    }
-    popShown = popCount;
-    uint8_t keep = popCount;
-    for (uint8_t i = 0; i < phrase.count; ++i)
-        if (!(sameWords && contains(shownPhrase, phrase.words[i])))
-            popOrder[popCount++] = phrase.words[i];
-    for (uint8_t i = popCount - 1; i > keep; --i) // shuffle the new words
-    {
-        uint8_t j = keep + random(0, i - keep + 1);
-        swiss::Word t = popOrder[i];
-        popOrder[i] = popOrder[j];
-        popOrder[j] = t;
-    }
-    shownPhrase = phrase;
-
-    // Start from the words that stay (or a dark clock), then add one word at a time.
-    memset(frame, 0, sizeof(frame));
-    for (uint8_t i = 0; i < popShown; ++i)
-        drawWord(popOrder[i], wordColors[popOrder[i]]);
-    clockDisplayHAL->render(frame, false);
-    popNext = millis() + (sameWords ? 0 : 400);
-}
-
-void WordClock::updatePop()
-{
-    if (popShown >= popCount || (long)(millis() - popNext) < 0)
-        return;
-    ++popShown;
-    memset(frame, 0, sizeof(frame));
-    for (uint8_t i = 0; i < popShown; ++i)
-        drawWord(popOrder[i], wordColors[popOrder[i]]);
-    clockDisplayHAL->render(frame, false);
-    popNext = millis() + 350;
 }

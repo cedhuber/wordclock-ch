@@ -22,7 +22,6 @@ void setup()
   settings.load();
   effectSettings.load();
   easterEgg.load();
-  style.load();
   effects.setText(effectSettings.scrollText);
   clockDisplayHAL.setup();
   networkManager.setup();

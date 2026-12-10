@@ -40,15 +40,6 @@ private:
     void drawWord(swiss::Word word, uint32_t color);
     void displayEffect();
     void displayEasterEgg();
-
-    // "Wörter aufpoppen": words of the new time appear one by one in random order.
-    swiss::Phrase shownPhrase = {};
-    uint32_t wordColors[swiss::WORD_COUNT] = {};
-    swiss::Word popOrder[10];
-    uint8_t popCount = 0, popShown = 0;
-    unsigned long popNext = 0;
-    void startPop(const swiss::Phrase &phrase, uint8_t brightness);
-    void updatePop();
 };
 
 #endif

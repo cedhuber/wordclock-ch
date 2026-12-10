@@ -154,9 +154,7 @@ String WebPortal::page()
     h += settings.showMinuteDots ? " checked" : "";
     h += F("><label for='dots'>Minutenpunkte</label></div><div class='check'><input type='checkbox' id='fade' name='fade'");
     h += settings.fade ? " checked" : "";
-    h += F("><label for='fade'>Sanft überblenden</label></div><div class='check'><input type='checkbox' id='pop' name='pop'");
-    h += style.popWords ? " checked" : "";
-    h += F("><label for='pop'>Wörter einzeln aufpoppen (zufällige Reihenfolge)</label></div></fieldset>");
+    h += F("><label for='fade'>Sanft überblenden</label></div></fieldset>");
 
     h += F("<fieldset><legend>WLAN</legend><label>Netzwerk (SSID)</label><input type='text' name='ssid' maxlength='32' value='");
     h += htmlEscape(settings.wifiSsid[0] ? settings.wifiSsid : WIFI_SSID);
@@ -206,11 +204,6 @@ void WebPortal::handleSave()
     settings.nightEndHour = clampArg(server, "ne", 0, 23, settings.nightEndHour);
     settings.showMinuteDots = server.hasArg("dots");
     settings.fade = server.hasArg("fade");
-    if (style.popWords != server.hasArg("pop"))
-    {
-        style.popWords = server.hasArg("pop");
-        style.save();
-    }
 
     // WiFi: an empty password field keeps the stored password for the same network.
     bool wifiChanged = false;

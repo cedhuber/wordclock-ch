@@ -65,17 +65,3 @@ struct EasterEggSettings
 
 extern EasterEggSettings easterEgg;
 #endif
-
-#ifndef STYLE_SETTINGS
-#define STYLE_SETTINGS
-// More display options, again in their own flash area.
-struct StyleSettings
-{
-    bool popWords = false; // words appear one by one in random order when the time changes
-
-    void load();
-    void save();
-};
-
-extern StyleSettings style;
-#endif
