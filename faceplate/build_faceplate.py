@@ -132,7 +132,7 @@ def add_posts(plate, body):
 
 # Recessed back: a taller outer rim around the original one, so the back plate
 # (same size as the original faceplate) sits inside it instead of on top.
-LID_RECESS = True
+LID_RECESS = False
 BACK_THICKNESS = 3.0   # johniak's back plate
 LID_CLEARANCE = 0.4    # gap between back plate and the new rim, per side
 LID_WALL = 2.0
