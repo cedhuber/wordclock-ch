@@ -130,6 +130,24 @@ def add_posts(plate, body):
     return plate
 
 
+# Recessed back: a taller outer rim around the original one, so the back plate
+# (same size as the original faceplate) sits inside it instead of on top.
+LID_RECESS = True
+BACK_THICKNESS = 3.0   # johniak's back plate
+LID_CLEARANCE = 0.4    # gap between back plate and the new rim, per side
+LID_WALL = 2.0
+LID_EXTRA = 0.0        # make the rim this much taller than the back plate
+
+
+def add_lid_rim(plate, body):
+    (minx, miny, _), (maxx, maxy, maxz) = body.bounds
+    top = maxz + BACK_THICKNESS + LID_EXTRA
+    c, w = LID_CLEARANCE, LID_WALL
+    outer = trimesh.creation.box(bounds=[[minx - c - w, miny - c - w, 0], [maxx + c + w, maxy + c + w, top]])
+    inner = trimesh.creation.box(bounds=[[minx - c, miny - c, FRONT], [maxx + c, maxy + c, top + 1]])
+    return plate + (to_manifold(outer) - to_manifold(inner))
+
+
 def main(src, out, white=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -147,6 +165,8 @@ def main(src, out, white=None):
     plate = plate - to_manifold(extrude(text, -0.5, FRONT + 0.05))
     if EXTRA_POSTS:
         plate = add_posts(plate, body)
+    if LID_RECESS:
+        plate = add_lid_rim(plate, body)
     plate_mesh = to_trimesh(plate)
 
     if white is not None:
