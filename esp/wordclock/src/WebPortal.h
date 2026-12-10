@@ -32,7 +32,6 @@ private:
     void handleSave();
     void handleSetTime();
     void handleMode();
-    void handleDebug();
     void handleEgg();
     void handleEggSave();
     void handleEggTest();

@@ -17,7 +17,6 @@ void WebPortal::setup()
     server.on("/save", HTTP_POST, [this]() { handleSave(); });
     server.on("/settime", HTTP_POST, [this]() { handleSetTime(); });
     server.on("/mode", HTTP_POST, [this]() { handleMode(); });
-    server.on("/debug", HTTP_POST, [this]() { handleDebug(); });
     server.on("/herz", HTTP_GET, [this]() { handleEgg(); });
     server.on("/herz", HTTP_POST, [this]() { handleEggSave(); });
     server.on("/herz/test", HTTP_POST, [this]() { handleEggTest(); });
@@ -128,11 +127,6 @@ String WebPortal::page()
     h += String(effectSettings.brightness);
     h += F("' oninput='ev.textContent=this.value'><p class='muted'>Volle Helligkeit über die ganze Fläche braucht viel Strom, "
            "am USB-Anschluss besser unter 30% bleiben.</p><button type='submit'>Anzeigen</button></fieldset></form>");
-
-    h += F("<form method='post' action='/debug'><fieldset><legend>Testlauf</legend><p class='muted'>Zeigt jede Sekunde die n&auml;chste Uhrzeit "
-           "(alle 5-Minuten-Schritte von 1 bis 12 Uhr, mit Minutenpunkten), ein Durchlauf dauert 2,4 Minuten.</p><button type='submit'>");
-    h += clock->isDebug() ? F("Testlauf stoppen") : F("Testlauf starten");
-    h += F("</button></fieldset></form>");
 
     h += F("<form method='post' action='/save'>");
 
@@ -354,12 +348,5 @@ void WebPortal::handleEggTest()
 {
     clock->previewEasterEgg(20000);
     server.sendHeader("Location", "/herz", true);
-    server.send(303, "text/plain", "");
-}
-
-void WebPortal::handleDebug()
-{
-    clock->setDebug(!clock->isDebug());
-    server.sendHeader("Location", "/", true);
     server.send(303, "text/plain", "");
 }

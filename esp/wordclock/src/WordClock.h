@@ -17,9 +17,6 @@ public:
     // Redraw on the next call, e.g. after the settings changed.
     void invalidate() { forceRedraw = true; }
     // Shows the hidden message for a few seconds, to try it out.
-    // Test run: shows every time (5-minute steps over 12 hours, plus the minute dots), one per second.
-    void setDebug(bool on) { debugMode = on; debugStart = millis(); forceRedraw = true; }
-    bool isDebug() const { return debugMode; }
     void previewEasterEgg(unsigned long ms) { eggPreviewUntil = millis() + ms; eggPreview = true; }
 
 private:
@@ -36,8 +33,6 @@ private:
     unsigned long lastEffectFrame;
     unsigned long eggPreviewUntil = 0;
     bool eggPreview = false;
-    bool debugMode = false;
-    unsigned long debugStart = 0;
     uint32_t frame[ClockDisplayHAL::NUM_LEDS];
 
     void downloadGIF();

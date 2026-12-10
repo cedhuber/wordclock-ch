@@ -112,7 +112,7 @@ void WordClock::displayTime()
         displayEasterEgg();
         return;
     }
-    if (effects->mode() != fx::CLOCK && !debugMode)
+    if (effects->mode() != fx::CLOCK)
     {
         displayEffect();
         return;
@@ -121,16 +121,10 @@ void WordClock::displayTime()
     struct tm currentTime = networkManager->getLocalTimeStruct();
     int hour = currentTime.tm_hour;
     int minute = currentTime.tm_min;
-    if (debugMode)
-    {
-        unsigned long step = ((millis() - debugStart) / 1000) % 144;
-        hour = step / 12 + 1;                    // 1 ... 12
-        minute = (step % 12) * 5 + step % 5;     // every 5-minute phrase, dots 0-4 cycling
-    }
 
     // While the setup hotspot is open, the minute dots blink blue every second.
     bool setupBlink = networkManager->isSetupMode() && (millis() / 1000) % 2 == 0;
-    bool timeKnown = networkManager->hasTime() || debugMode;
+    bool timeKnown = networkManager->hasTime();
 
     if (!forceRedraw && hour == lastShownHour && minute == lastShownMinute && setupBlink == lastSetupBlink)
         return;
@@ -140,7 +134,7 @@ void WordClock::displayTime()
     if (!gifDownloaded && minute % 15 == 0 && minuteChanged)
         downloadGIF(); // retry, e.g. if WiFi came up later
 #endif
-    if (minute == 0 && hour != lastHour && timeKnown && !debugMode)
+    if (minute == 0 && hour != lastHour && timeKnown)
     {
         lastHour = hour;
         if (gifDownloaded && settings.brightnessFor(hour) > 0)
@@ -151,7 +145,7 @@ void WordClock::displayTime()
     }
 
     memset(frame, 0, sizeof(frame));
-    uint8_t brightness = settings.brightnessFor(debugMode ? 12 : hour); // test run always at day brightness
+    uint8_t brightness = settings.brightnessFor(hour);
     if (timeKnown && brightness > 0)
     {
         swiss::Phrase phrase = swiss::phraseFor(hour, minute, settings.showMinuteDots);
