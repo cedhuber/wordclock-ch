@@ -106,6 +106,30 @@ def to_trimesh(man):
     return trimesh.Trimesh(vertices=m.vert_properties[:, :3], faces=m.tri_verts)
 
 
+# Extra screw posts: copies of the original corner post, two more on every side,
+# evenly spaced between the corners (in the channel between rim and light grid).
+EXTRA_POSTS = True
+
+
+def add_posts(plate, body):
+    (minx, miny, _), (maxx, maxy, maxz) = body.bounds
+    cx0, cy0 = (minx + maxx) / 2, (miny + maxy) / 2
+    # corner post centres, measured from the original (relative to the plate centre)
+    left, right, bottom, top = -86.5, 86.7, -82.35, 82.25
+    corner = (cx0 + left, cy0 + bottom)
+    cyl = trimesh.creation.cylinder(radius=3.4, height=maxz - FRONT + 0.2, sections=96)
+    cyl.apply_translation([corner[0], corner[1], FRONT + (maxz - FRONT) / 2])
+    post = to_manifold(body) ^ to_manifold(cyl)
+    spots = []
+    for f in (1 / 3, 2 / 3):
+        x = left + (right - left) * f
+        y = bottom + (top - bottom) * f
+        spots += [(x, bottom), (x, top), (left, y), (right, y)]
+    for x, y in spots:
+        plate = plate + post.translate([cx0 + x - corner[0], cy0 + y - corner[1], 0])
+    return plate
+
+
 def main(src, out, white=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -121,6 +145,8 @@ def main(src, out, white=None):
 
     text = letters_2d(grid)
     plate = plate - to_manifold(extrude(text, -0.5, FRONT + 0.05))
+    if EXTRA_POSTS:
+        plate = add_posts(plate, body)
     plate_mesh = to_trimesh(plate)
 
     if white is not None:
