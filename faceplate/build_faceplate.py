@@ -109,6 +109,7 @@ def to_trimesh(man):
 # Extra screw posts: copies of the original corner post, two more on every side,
 # evenly spaced between the corners (in the channel between rim and light grid).
 EXTRA_POSTS = False
+EXTRA_POSTS_SIDES = ("top", "bottom")  # left/right: the LED row cables run there
 
 
 def add_posts(plate, body):
@@ -124,7 +125,9 @@ def add_posts(plate, body):
     for f in (1 / 3, 2 / 3):
         x = left + (right - left) * f
         y = bottom + (top - bottom) * f
-        spots += [(x, bottom), (x, top), (left, y), (right, y)]
+        for side, spot in (("bottom", (x, bottom)), ("top", (x, top)), ("left", (left, y)), ("right", (right, y))):
+            if side in EXTRA_POSTS_SIDES:
+                spots.append(spot)
     for x, y in spots:
         plate = plate + post.translate([cx0 + x - corner[0], cy0 + y - corner[1], 0])
     return plate
@@ -148,7 +151,10 @@ def add_lid_rim(plate, body):
     return plate + (to_manifold(outer) - to_manifold(inner))
 
 
-def main(src, out, white=None):
+def main(src, out, white=None, extra_posts=None):
+    global EXTRA_POSTS
+    if extra_posts is not None:
+        EXTRA_POSTS = extra_posts
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     grid = read_grid()
@@ -200,4 +206,6 @@ def main(src, out, white=None):
 
 if __name__ == "__main__":
     # optional third argument: thickness in mm of a single white letter layer
-    main(sys.argv[1], sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else None)
+    # optional --posts: two extra screw posts at the top and at the bottom
+    args = [a for a in sys.argv[1:] if a != "--posts"]
+    main(args[0], args[1], float(args[2]) if len(args) > 2 and args[2] != "-" else None, "--posts" in sys.argv or None)

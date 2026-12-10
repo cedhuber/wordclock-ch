@@ -1,8 +1,8 @@
 """
-Back plate (johniak's original, obj_2_Body1.stl) with 8 extra screw holes that match
-the 8 extra screw posts of the faceplate (two more per side).
+Back plate (johniak's original, obj_2_Body1.stl) with 4 extra screw holes that match
+the extra screw posts of the faceplate (two more at the top and at the bottom).
 
-  python build_back.py obj_2_Body1.stl print/rueckwand_12_loecher.stl
+  python build_back.py obj_2_Body1.stl print/mit-8-schrauben/rueckwand_8_loecher.stl
 """
 import sys
 
@@ -21,7 +21,7 @@ def main(src, out):
     plate = fp.to_manifold(back)
     spots = []
     for f in (-1 / 3, 1 / 3):  # evenly between the corners, like the faceplate posts
-        spots += [(HALF_X * f, -HALF_Y), (HALF_X * f, HALF_Y), (-HALF_X, HALF_Y * f), (HALF_X, HALF_Y * f)]
+        spots += [(HALF_X * f, -HALF_Y), (HALF_X * f, HALF_Y)]  # top and bottom only
     for x, y in spots:
         c = trimesh.creation.cylinder(radius=HOLE_D / 2, height=maxz - minz + 2, sections=64)
         c.apply_translation([cx + x, cy + y, (minz + maxz) / 2])
