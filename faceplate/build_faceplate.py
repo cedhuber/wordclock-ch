@@ -124,7 +124,9 @@ def add_posts(plate, body):
     spots = []
     for f in (1 / 3, 2 / 3):
         x = left + (right - left) * f
-        y = bottom + (top - bottom) * f
+        # left/right: in the middle of a LED row (row centres are a multiple of PITCH_Y
+        # from the plate centre), as far as possible from the cables between the rows
+        y = (cy0 - (CELL_Y0 + CELL_H / 2 + 5 * PITCH_Y)) + (2 if f > 0.5 else -2) * PITCH_Y
         for side, spot in (("bottom", (x, bottom)), ("top", (x, top)), ("left", (left, y)), ("right", (right, y))):
             if side in EXTRA_POSTS_SIDES:
                 spots.append(spot)
@@ -151,10 +153,12 @@ def add_lid_rim(plate, body):
     return plate + (to_manifold(outer) - to_manifold(inner))
 
 
-def main(src, out, white=None, extra_posts=None):
-    global EXTRA_POSTS
+def main(src, out, white=None, extra_posts=None, sides=None):
+    global EXTRA_POSTS, EXTRA_POSTS_SIDES
     if extra_posts is not None:
         EXTRA_POSTS = extra_posts
+    if sides is not None:
+        EXTRA_POSTS_SIDES = sides
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     grid = read_grid()
@@ -207,5 +211,9 @@ def main(src, out, white=None, extra_posts=None):
 if __name__ == "__main__":
     # optional third argument: thickness in mm of a single white letter layer
     # optional --posts: two extra screw posts at the top and at the bottom
-    args = [a for a in sys.argv[1:] if a != "--posts"]
-    main(args[0], args[1], float(args[2]) if len(args) > 2 and args[2] != "-" else None, "--posts" in sys.argv or None)
+    #          --posts-all: two extra screw posts on every side
+    args = [a for a in sys.argv[1:] if not a.startswith("--posts")]
+    allsides = "--posts-all" in sys.argv
+    main(args[0], args[1], float(args[2]) if len(args) > 2 and args[2] != "-" else None,
+         ("--posts" in sys.argv or allsides) or None,
+         ("top", "bottom", "left", "right") if allsides else None)
