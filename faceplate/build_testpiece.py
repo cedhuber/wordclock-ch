@@ -1,6 +1,6 @@
 """
 Small test print: one letter cell of the faceplate (default: the I of EIS, row 4, column 1)
-with its light-grid walls, to try out settings against light bleeding at the letter edges.
+(only the 2 mm front around the letter), to try out settings against light bleeding at the letter edges.
 
   python build_testpiece.py Word_clock_faceplate.stl out_dir [white_mm] [overlap_mm]
 
@@ -34,10 +34,11 @@ def main(src, out, white=0.4, overlap=0.0):
     text = fp.letters_2d(grid)
     plate = plate - fp.to_manifold(fp.extrude(text, -0.5, fp.FRONT + 0.05))
 
-    # cut out one cell with the walls around it
+    # cut out only the 2 mm front around the letter, 4 mm margin
     cx, cy = fp.cell_center(ROW, COL)
-    hx, hy = fp.PITCH_X / 2 + 0.6, fp.PITCH_Y / 2 + 0.6
-    box = trimesh.creation.box(bounds=[[cx - hx, cy - hy, -1], [cx + hx, cy + hy, maxz + 1]])
+    lx0, ly0, lx1, ly1 = fp.shapely.affinity.translate(fp.glyph_polygon("I"), cx, cy).bounds
+    m = 4.0
+    box = trimesh.creation.box(bounds=[[lx0 - m, ly0 - m, -1], [lx1 + m, ly1 + m, fp.FRONT]])
     piece = fp.to_trimesh(plate ^ fp.to_manifold(box))
 
     letter = fp.glyph_polygon("I")
@@ -51,6 +52,8 @@ def main(src, out, white=0.4, overlap=0.0):
     scene.add_geometry(piece, node_name="Rahmen")
     scene.add_geometry(inlay, node_name=f"Buchstabe weiss 0-{white:g}mm")
     scene.export(out / f"{name}.3mf")
+    piece.export(out / f"{name}_rahmen.stl")
+    inlay.export(out / f"{name}_buchstabe.stl")
     print(name, "watertight:", piece.is_watertight, "size:", [round(v, 1) for v in piece.extents])
 
 
