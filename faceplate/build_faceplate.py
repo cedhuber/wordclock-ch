@@ -108,7 +108,7 @@ def to_trimesh(man):
 
 # Extra screw posts: copies of the original corner post, two more on every side,
 # evenly spaced between the corners (in the channel between rim and light grid).
-EXTRA_POSTS = True
+EXTRA_POSTS = False
 
 
 def add_posts(plate, body):
