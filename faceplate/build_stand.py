@@ -24,7 +24,7 @@ import build_faceplate as fp
 
 TILT = 8.0                          # degrees the clock leans back
 W = 187.12                          # as wide as the clock
-H = 32.0                            # height of the foot
+H = 16.0                            # height of the foot
 D = 70.0                            # depth on the table
 R = 0.0                             # rounding of the back top edge (0 = square, easier to print)
 FW, WALL = 3.5, 2.4                 # front wall (screws), other walls
@@ -38,7 +38,7 @@ HOLE = 3.4
 BOARD_L, BOARD_W = 49.0, 26.0
 HOLES_L, HOLES_W = 43.0, 21.0
 BOARD_X = 55.0                      # centre of the board (right side, seen from the front)
-STANDOFF = 9.0                      # room for header pins under the board
+STANDOFF = 3.0                      # board sits low (no header pins underneath, only solder joints)
 USB_W, USB_H, USB_R = 11.5, 8.0, 3.0   # fits the overmould of most micro USB cables
 USB_ABOVE_PCB = 1.3                 # centre of the micro USB socket above the board top
 
@@ -115,7 +115,8 @@ def main(out):
         c.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
         c.apply_translation([x, FW / 2, SCREW_V])
         holes = M(c) if holes is None else holes + M(c)
-    notch = box(74.0, -1, 12.0, xi, FW + 1, 27.0)
+    # cable notch, open to the top: the cable comes from the back plate above the foot
+    notch = box(70.0, -1, 9.0, 83.0, FW + 1, 40.0)     # beside the corner screw, so it keeps its wall
     body = body - M(to_world(fp.to_trimesh(holes))) - M(to_world(notch))
 
     # micro USB opening in the back wall: rounded, centred on the socket
@@ -148,7 +149,7 @@ def main(out):
 
     # checks: the plate fits into the foot, the board does not hit a pillar
     assert (M(plate_m.copy()) ^ body).volume() < 1e-3, "plate collides with foot"
-    board = M(box(BOARD_X - BOARD_W / 2, by0, PLATE + STANDOFF, BOARD_X + BOARD_W / 2, by1, PLATE + STANDOFF + 14))
+    board = M(box(BOARD_X - BOARD_W / 2, by0, PLATE + STANDOFF, BOARD_X + BOARD_W / 2, by1, PLATE + STANDOFF + 1.6 + 5.5))
     assert (board ^ body).volume() < 1e-3, "board collides with foot"
 
     plate_print = plate_m.copy()
