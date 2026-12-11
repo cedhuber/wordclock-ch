@@ -10,7 +10,7 @@ bottom; a bottom plate with 4 stand-offs for the NodeMCU closes it with 4 M3 scr
   - notch in the front wall on the right for the LED cable coming out of the back plate
   - print the foot upside down (flat top on the bed), the plate flat: no supports needed
 
-  python build_stand.py print/mit-12-schrauben/fuss/
+  python build_stand.py print/fuss/
 """
 import math
 import sys

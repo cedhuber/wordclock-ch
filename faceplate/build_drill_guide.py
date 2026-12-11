@@ -7,7 +7,7 @@ into the existing corner holes) and the two new holes in between.
   B: left and right edge (corner holes 164.7 mm apart, new holes at +-28.02 mm,
      the middle of LED rows 4 and 8)
 
-  python build_drill_guide.py print/mit-12-schrauben/bohrschablone.3mf
+  python build_drill_guide.py print/bohrschablone.3mf
 """
 import sys
 
@@ -18,7 +18,7 @@ from matplotlib.textpath import TextPath
 import build_faceplate as fp
 
 HALF_X, HALF_Y = 86.6, 82.35          # corner holes of the back plate, from its centre
-NEW_X = HALF_X / 3                     # like build_back.py
+NEW_X = HALF_X / 3                     # extra holes between the corners
 NEW_Y = 2 * fp.PITCH_Y                 # middle of a LED row
 WIDTH, THICK, MARGIN = 12.0, 3.0, 6.0
 PIN_D, MARK_D = 3.4, 3.2
