@@ -26,7 +26,7 @@ TILT = 8.0                          # degrees the clock leans back
 W = 187.12                          # as wide as the clock
 H = 32.0                            # height of the foot
 D = 70.0                            # depth on the table
-R = 6.0                             # rounding of the back top edge
+R = 0.0                             # rounding of the back top edge (0 = square, easier to print)
 FW, WALL = 3.5, 2.4                 # front wall (screws), other walls
 PLATE = 2.0
 HALF_X = 86.6
@@ -68,6 +68,8 @@ def extrude_yz(poly, x0, x1):
 
 
 def rounded_top_back(poly, r):
+    if r <= 0:
+        return poly
     clip = shapely.box(-50, -50, D, H).buffer(-r, join_style="round").buffer(r, join_style="round")
     return poly.intersection(clip)
 
@@ -86,7 +88,8 @@ def main(out):
     f0 = FW / COS
     inner = shapely.Polygon([(f0 - 2 * TAN, -2), (f0 + (H - WALL) * TAN, H - WALL),
                              (D - WALL, H - WALL), (D - WALL, -2)])
-    inner = inner.intersection(shapely.box(-50, -50, D - WALL, H - WALL).buffer(-(R - WALL)).buffer(R - WALL))
+    if R > WALL:
+        inner = inner.intersection(shapely.box(-50, -50, D - WALL, H - WALL).buffer(-(R - WALL)).buffer(R - WALL))
     xi = W / 2 - WALL
     outer_m = M(extrude_yz(outer, -W / 2, W / 2))
     body = outer_m - M(extrude_yz(inner, -xi, xi))
