@@ -24,7 +24,7 @@
 
 #ifndef LED_PIN
 #if defined(ESP8266)
-#define LED_PIN 2 // NodeMCU pin D4
+#define LED_PIN 3 // NodeMCU pin RX (GPIO3), I2S DMA
 #else
 #define LED_PIN 13
 #endif

@@ -13,7 +13,7 @@ Fork of [johniak/word-clock](https://github.com/johniak/word-clock) that tells t
 - Web UI at http://wortuhr.local: colour (or random per word), brightness day/night, night hours, minute dots, soft fading, WiFi. Settings are kept in flash.
 - First setup without WiFi in `config.h`: the clock opens the hotspot `WORTUHR-SETUP` with a captive portal (minute dots blink blue). Without internet the time can be taken from the phone.
 - Time zone as POSIX string (default Switzerland), summer time switches automatically.
-- Second PlatformIO environment `nodemcuv2` for an ESP8266 NodeMCU (LED data on D4 via hardware UART1, so WiFi cannot cause flicker; hourly GIF disabled for lack of RAM).
+- Second PlatformIO environment `nodemcuv2` for an ESP8266 NodeMCU (LED data on RX (GPIO3) via I2S DMA, so WiFi cannot cause flicker; hourly GIF disabled for lack of RAM).
 - Faceplate: `faceplate/build_faceplate.py` takes the original faceplate STL from MakerWorld, keeps frame, light grid and screw posts, and swaps the letters for the Swiss German grid in `SwissTime.h` (output: body + letter inlays as STL and 3MF). Ready-to-print files are in `faceplate/print/` (CC BY-NC-SA 4.0, derived from johniak's MakerWorld model).
 - Only the ESP firmware is translated. The Raspberry Pi code is still the English original.
 
