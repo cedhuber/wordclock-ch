@@ -39,7 +39,8 @@ BOARD_L, BOARD_W = 49.0, 26.0
 HOLES_L, HOLES_W = 43.0, 21.0
 BOARD_X = 55.0                      # centre of the board (right side, seen from the front)
 STANDOFF = 9.0                      # room for header pins under the board
-USB_W, USB_H = 12.0, 9.0
+USB_W, USB_H, USB_R = 11.5, 8.0, 3.0   # fits the overmould of most micro USB cables
+USB_ABOVE_PCB = 1.3                 # centre of the micro USB socket above the board top
 
 TAN = math.tan(math.radians(TILT))
 COS = math.cos(math.radians(TILT))
@@ -114,17 +115,19 @@ def main(out):
     notch = box(74.0, -1, 12.0, xi, FW + 1, 27.0)
     body = body - M(to_world(fp.to_trimesh(holes))) - M(to_world(notch))
 
-    # micro USB opening in the back wall (USB plug sits about 3 mm above the board top)
-    zb = PLATE + STANDOFF + 1.6
-    body = body - M(box(BOARD_X - USB_W / 2, D - WALL - 1, zb + 1.5 - USB_H / 2,
-                        BOARD_X + USB_W / 2, D + 1, zb + 1.5 + USB_H / 2))
+    # micro USB opening in the back wall: rounded, centred on the socket
+    zc = PLATE + STANDOFF + 1.6 + USB_ABOVE_PCB
+    hole = shapely.box(-USB_W / 2 + USB_R, -USB_H / 2 + USB_R, USB_W / 2 - USB_R, USB_H / 2 - USB_R).buffer(USB_R, quad_segs=16)
+    u = trimesh.creation.extrude_polygon(hole, WALL + 2)          # (x, z) polygon, extruded along +z
+    u.apply_transform(np.array([[1, 0, 0, BOARD_X], [0, 0, 1, D - WALL - 1], [0, 1, 0, zc], [0, 0, 0, 1]], float))
+    body = body - M(u)
     foot = fp.to_trimesh(body)
 
     # bottom plate with stand-offs; sits inside the walls, flush with the bottom
     c = 0.3
     py0, py1 = f0 + c, D - WALL - c
     plate = M(box(-xi + c, py0, 0, xi - c, py1, PLATE))
-    by1 = D - WALL - 1.0                       # back edge of the board, 1 mm from the wall
+    by1 = D - WALL - 0.5                       # back edge of the board (socket), 0.5 mm from the wall
     by0 = by1 - BOARD_L
     cy = (by0 + by1) / 2
     for sx in (-1, 1):
