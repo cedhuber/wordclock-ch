@@ -5,12 +5,29 @@ Fork of [johniak/word-clock](https://github.com/johniak/word-clock) that tells t
 
 ![Faceplate preview](print/faceplate_ch_front.png)
 
+## Schnellstart
+
+1. **Strom anschliessen:** Micro-USB hinten am Fuss (Netzteil oder Powerbank, mind. 1 A).
+2. **Erstes Einrichten:** Findet die Uhr kein bekanntes WLAN, öffnet sie nach ca. 20 s den Hotspot
+   **`WORTUHR-SETUP`** (ohne Passwort). Die Minutenpunkte blinken dann blau.
+3. Mit dem Handy verbinden. Die Setup-Seite öffnet sich meist von selbst, sonst **http://192.168.4.1** aufrufen.
+4. Unter **WLAN** bis zu **3 Netzwerke** eintragen (z.B. Zuhause, Handy-Hotspot) und speichern.
+   Die Uhr startet neu und nimmt jeweils das stärkste bekannte Netz. Leeres Passwortfeld = Passwort bleibt,
+   leerer Name = Platz frei.
+5. Danach ist die Uhr im selben WLAN unter **http://wortuhr.local** erreichbar
+   (falls das nicht klappt: IP-Adresse im Router nachschauen).
+6. Die Uhrzeit kommt automatisch aus dem Internet, Sommer-/Winterzeit inklusive.
+   Ohne Internet: im Web-UI «Uhrzeit vom Handy übernehmen».
+
+Im Web-UI einstellbar: Farbe (oder zufällig pro Wort), Helligkeit Tag/Nacht, Nachtzeiten, Minutenpunkte,
+sanftes Überblenden, Anzeigemodus (Uhr, Effekte, Lauftext, Wortspiel) und die WLANs.
+
 **What is different from the original**
 - New letter grid and time logic: `esp/wordclock/src/SwissTime.h` (one place for grid, word positions and phrasing).
 - Phrasing: FÜF / ZÄH / VIERTEL / ZWÄNZG AB, FÜF VOR HALBI, HALBI, FÜF AB HALBI, ZWÄNZG / VIERTEL / ZÄH / FÜF VOR.
   From :25 on, the next hour is shown (HALBI VIERI = 3:30).
 - 4 minute dots in the bottom row for the minutes between the 5-minute steps.
-- Web UI at http://wortuhr.local: colour (or random per word), brightness day/night, night hours, minute dots, soft fading, WiFi. Settings are kept in flash.
+- Web UI at http://wortuhr.local: colour (or random per word), brightness day/night, night hours, minute dots, soft fading, display mode (clock, effects, scrolling text, word play), up to 3 WiFi networks. Settings are kept in flash.
 - First setup without WiFi in `config.h`: the clock opens the hotspot `WORTUHR-SETUP` with a captive portal (minute dots blink blue). Without internet the time can be taken from the phone.
 - Time zone as POSIX string (default Switzerland), summer time switches automatically.
 - Second PlatformIO environment `nodemcuv2` for an ESP8266 NodeMCU (LED data on RX (GPIO3) via I2S DMA, so WiFi cannot cause flicker; hourly GIF disabled for lack of RAM).
