@@ -16,6 +16,7 @@ void WebPortal::setup()
     server.on("/", HTTP_GET, [this]() { handleRoot(); });
     server.on("/save", HTTP_POST, [this]() { handleSave(); });
     server.on("/settime", HTTP_POST, [this]() { handleSetTime(); });
+    server.on("/wifireset", HTTP_POST, [this]() { handleWifiReset(); });
     server.on("/mode", HTTP_POST, [this]() { handleMode(); });
     server.on("/herz", HTTP_GET, [this]() { handleEgg(); });
     server.on("/herz", HTTP_POST, [this]() { handleEggSave(); });
@@ -170,6 +171,10 @@ String WebPortal::page()
     h += F("<p class='muted'>Die Uhr nimmt das stärkste gespeicherte Netz. Nach einer WLAN-Änderung startet sie neu.</p></fieldset>"
            "<button type='submit'>Speichern</button></form>");
 
+    h += F("<form method='post' action='/wifireset' style='margin-top:14px' "
+           "onsubmit=\"return confirm('Alle 3 WLANs löschen? Die Uhr startet danach im Hotspot WORTUHR-SETUP.')\">"
+           "<button type='submit' style='background:#733;color:#fff'>WLAN zurücksetzen</button></form>");
+
     if (!network->isConnected())
     {
         h += F("<form method='post' action='/settime' style='margin-top:14px'><input type='hidden' name='epoch' id='ep'>"
@@ -247,6 +252,21 @@ void WebPortal::handleSave()
     }
     server.sendHeader("Location", "/", true);
     server.send(303, "text/plain", "");
+}
+
+void WebPortal::handleWifiReset()
+{
+    for (int i = 0; i < WIFI_COUNT; ++i)
+        setWifi(i, "", "");
+    settings.save();
+    wifiExtra.save();
+    server.send(200, "text/html; charset=utf-8",
+                F("<!DOCTYPE html><meta charset='utf-8'><meta name='viewport' content='width=device-width'>"
+                  "<body style='font-family:sans-serif;background:#111;color:#eee;padding:16px'>"
+                  "<h2>WLAN gelöscht</h2><p>Die Uhr startet neu und öffnet den Hotspot <b>" SETUP_AP_NAME "</b>. "
+                  "Damit verbinden und <b>http://192.168.4.1</b> aufrufen.</p></body>"));
+    delay(1000);
+    ESP.restart();
 }
 
 void WebPortal::handleSetTime()

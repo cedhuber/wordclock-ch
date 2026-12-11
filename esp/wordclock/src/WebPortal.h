@@ -31,6 +31,7 @@ private:
     void handleRoot();
     void handleSave();
     void handleSetTime();
+    void handleWifiReset();
     void handleMode();
     void handleEgg();
     void handleEggSave();

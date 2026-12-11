@@ -18,6 +18,8 @@ Fork of [johniak/word-clock](https://github.com/johniak/word-clock) that tells t
    (falls das nicht klappt: IP-Adresse im Router nachschauen).
 6. Die Uhrzeit kommt automatisch aus dem Internet, Sommer-/Winterzeit inklusive.
    Ohne Internet: im Web-UI «Uhrzeit vom Handy übernehmen».
+7. **Neues WLAN / Uhr weitergeben:** im Web-UI ganz unten «WLAN zurücksetzen». Alle 3 WLANs werden gelöscht,
+   die Uhr startet neu im Hotspot `WORTUHR-SETUP` (weiter bei Schritt 3).
 
 Im Web-UI einstellbar: Farbe (oder zufällig pro Wort), Helligkeit Tag/Nacht, Nachtzeiten, Minutenpunkte,
 sanftes Überblenden, Anzeigemodus (Uhr, Effekte, Lauftext, Wortspiel) und die WLANs.
