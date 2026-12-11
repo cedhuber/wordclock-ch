@@ -18,6 +18,10 @@ WebPortal webPortal(&networkManager, &wordClock, &effects);
 
 void setup()
 {
+  // switch off the on-board LED of the NodeMCU (GPIO16 / D0, active low).
+  // The blue LED on the ESP-12 module sits on GPIO2 / D4, our LED data pin, so it is left alone.
+  pinMode(16, OUTPUT);
+  digitalWrite(16, HIGH);
   initSerial();
   settings.load();
   effectSettings.load();
