@@ -95,12 +95,12 @@ def main(out):
     tab_xy = []
     for x, side in tabs:
         if side == "back":
-            y0, y1 = D - WALL - 9, D
+            y0, y1 = D - WALL - 10, D
         else:
-            y0, y1 = 0, f0 + 2 * TAN + 7
+            y0, y1 = 0, f0 + 2 * TAN + 10
         p = M(box(x - 4.5, y0, PLATE, x + 4.5, y1, H)) ^ outer_m
         body = body + p
-        tab_xy.append((x, (y0 + y1) / 2 if side == "back" else y1 - 3.5))
+        tab_xy.append((x, D - WALL - 5 if side == "back" else y1 - 5))
     for x, y in tab_xy:
         body = body - M(cyl_z(x, y, 2.6, PLATE - 1, PLATE + 10))
 
@@ -134,9 +134,9 @@ def main(out):
             plate = plate - M(cyl_z(x, y, 2.2, PLATE + 1, PLATE + STANDOFF + 1))
     for x, y in tab_xy:
         plate = plate - M(cyl_z(x, y, HOLE, -1, PLATE + 1))
-        cone = trimesh.creation.cone(radius=3.2, height=3.2, sections=64)   # countersink from below
-        cone.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0]))
-        cone.apply_translation([x, y, 3.2 - 1.6])
+        # 90 degree countersink from below (d6.4 at the bottom), M3 countersunk heads sit flush
+        cone = trimesh.creation.cone(radius=3.5, height=3.5, sections=64)
+        cone.apply_translation([x, y, -0.3])
         plate = plate - M(cone)
     plate_m = fp.to_trimesh(plate)
 
