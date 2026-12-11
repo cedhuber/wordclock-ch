@@ -4,13 +4,15 @@
 #include "SwissTime.h"
 
 #if defined(ESP8266)
-// On the ESP8266 the LED data is sent by the UART1 hardware (always GPIO2 = D4),
-// so WiFi interrupts can't disturb the timing. Same interface as Adafruit_NeoPixel.
+// On the ESP8266 the LED data is sent by the I2S DMA hardware (always GPIO3 = RX),
+// so WiFi interrupts can't disturb the timing and the blue ESP-12 LED on GPIO2 stays dark.
+// Serial.begin() must come before begin(), Serial can only send from then on.
+// Same interface as Adafruit_NeoPixel.
 #include <NeoPixelBus.h>
 class PixelDriver
 {
 public:
-    PixelDriver(uint16_t count, uint8_t /*pin: always GPIO2*/, int /*type*/) : bus(count), level(255) {}
+    PixelDriver(uint16_t count, uint8_t /*pin: always GPIO3 (RX)*/, int /*type*/) : bus(count), level(255) {}
     void begin() { bus.Begin(); }
     void show() { bus.Show(); }
     void clear() { bus.ClearTo(RgbColor(0)); }
@@ -22,7 +24,7 @@ public:
     static uint32_t Color(uint8_t r, uint8_t g, uint8_t b) { return ((uint32_t)r << 16) | ((uint32_t)g << 8) | b; }
 
 private:
-    NeoPixelBus<NeoGrbFeature, NeoEsp8266Uart1800KbpsMethod> bus;
+    NeoPixelBus<NeoGrbFeature, NeoEsp8266Dma800KbpsMethod> bus;
     uint8_t level;
 };
 #define PIXEL_TYPE 0
