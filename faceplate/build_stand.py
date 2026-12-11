@@ -3,7 +3,7 @@ Foot with NodeMCU (Amica v2) compartment for the 12-screw variant.
 
 A hollow rectangular block, as wide as the clock, is screwed to the 4 bottom screws of the
 clock (from inside the block through the back plate into the faceplate posts, M3 x 16).
-Its front face is tilted, so the clock leans back by TILT degrees. The block is open at the
+It is low on the left and higher on the right around the NodeMCU. Its front face is tilted, so the clock leans back by TILT degrees. The block is open at the
 bottom; a bottom plate with 4 stand-offs for the NodeMCU closes it with 4 M3 screws.
 
   - micro USB opening in the back wall, on the right (seen from the front)
@@ -24,7 +24,9 @@ import build_faceplate as fp
 
 TILT = 8.0                          # degrees the clock leans back
 W = 187.12                          # as wide as the clock
-H = 32.0                            # height of the foot
+H_LOW = 14.0                        # height of the foot on the left (only the screws inside)
+H = 22.0                            # height on the right, around the NodeMCU and the cable
+X_STEP = 36.0                       # the higher part starts here (seen from the front: right of it)
 D = 70.0                            # depth on the table
 R = 0.0                             # rounding of the back top edge (0 = square, easier to print)
 FW, WALL = 3.5, 2.4                 # front wall (screws), other walls
@@ -84,15 +86,22 @@ def main(out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
 
-    outer = rounded_top_back(shapely.Polygon([(0, 0), (H * TAN, H), (D, H), (D, 0)]), R)
     f0 = FW / COS
-    inner = shapely.Polygon([(f0 - 2 * TAN, -2), (f0 + (H - WALL) * TAN, H - WALL),
-                             (D - WALL, H - WALL), (D - WALL, -2)])
-    if R > WALL:
-        inner = inner.intersection(shapely.box(-50, -50, D - WALL, H - WALL).buffer(-(R - WALL)).buffer(R - WALL))
     xi = W / 2 - WALL
-    outer_m = M(extrude_yz(outer, -W / 2, W / 2))
-    body = outer_m - M(extrude_yz(inner, -xi, xi))
+
+    def profiles(h):
+        o = rounded_top_back(shapely.Polygon([(0, 0), (h * TAN, h), (D, h), (D, 0)]), R)
+        i = shapely.Polygon([(f0 - 2 * TAN, -2), (f0 + (h - WALL) * TAN, h - WALL), (D - WALL, h - WALL), (D - WALL, -2)])
+        if R > WALL:
+            i = i.intersection(shapely.box(-50, -50, D - WALL, h - WALL).buffer(-(R - WALL)).buffer(R - WALL))
+        return o, i
+
+    # stepped block: low on the left, high on the right
+    o_lo, i_lo = profiles(H_LOW)
+    o_hi, i_hi = profiles(H)
+    outer_m = M(extrude_yz(o_lo, -W / 2, X_STEP + 1)) + M(extrude_yz(o_hi, X_STEP, W / 2))
+    cavity = M(extrude_yz(i_lo, -xi, xi)) + M(extrude_yz(i_hi, X_STEP + WALL, xi))
+    body = outer_m - cavity
 
     # pillars for the bottom plate screws (full height, so they print without supports)
     tabs = [(-60.0, "back"), (15.0, "back"), (-57.0, "front"), (57.0, "front")]
@@ -115,7 +124,8 @@ def main(out):
         c.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
         c.apply_translation([x, FW / 2, SCREW_V])
         holes = M(c) if holes is None else holes + M(c)
-    notch = box(74.0, -1, 12.0, xi, FW + 1, 27.0)
+    # cable notch, open to the top: the cable leaves the back plate higher than the foot
+    notch = box(74.0, -1, 10.0, xi, FW + 1, 40.0)
     body = body - M(to_world(fp.to_trimesh(holes))) - M(to_world(notch))
 
     # micro USB opening in the back wall: rounded, centred on the socket
@@ -148,7 +158,7 @@ def main(out):
 
     # checks: the plate fits into the foot, the board does not hit a pillar
     assert (M(plate_m.copy()) ^ body).volume() < 1e-3, "plate collides with foot"
-    board = M(box(BOARD_X - BOARD_W / 2, by0, PLATE + STANDOFF, BOARD_X + BOARD_W / 2, by1, PLATE + STANDOFF + 14))
+    board = M(box(BOARD_X - BOARD_W / 2, by0, PLATE + STANDOFF, BOARD_X + BOARD_W / 2, by1, PLATE + STANDOFF + 1.6 + 5.5))
     assert (board ^ body).volume() < 1e-3, "board collides with foot"
 
     plate_print = plate_m.copy()
