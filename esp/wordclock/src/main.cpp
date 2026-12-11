@@ -22,6 +22,7 @@ void setup()
   settings.load();
   effectSettings.load();
   easterEgg.load();
+  wifiExtra.load();
   effects.setText(effectSettings.scrollText);
   clockDisplayHAL.setup();
   networkManager.setup();

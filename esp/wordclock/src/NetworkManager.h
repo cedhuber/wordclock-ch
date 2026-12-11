@@ -7,14 +7,19 @@
 
 #if defined(ESP8266)
 #include <ESP8266WiFi.h>
+#include <ESP8266WiFiMulti.h>
+typedef ESP8266WiFiMulti WiFiMultiType;
 #include <ESP8266HTTPClient.h>
 #include <WiFiClientSecure.h>
 #else
 #include <WiFi.h>
+#include <WiFiMulti.h>
+typedef WiFiMulti WiFiMultiType;
 #include <HTTPClient.h>
 #endif
 
 // WiFi, NTP time and the setup hotspot.
+// Up to WIFI_COUNT saved networks, the strongest one in reach is used.
 // Without working WiFi credentials the clock opens the hotspot SETUP_AP_NAME with a captive portal.
 class NetworkManager
 {
@@ -38,6 +43,8 @@ private:
     const char *ntpServer;
     unsigned long lastSyncTime;
     unsigned long lastConnectAttempt;
+    unsigned long lastConnected = 0;
+    WiFiMultiType multi;
     const unsigned long syncInterval = 86400000;
     bool setupMode = false;
     bool ntpStarted = false;

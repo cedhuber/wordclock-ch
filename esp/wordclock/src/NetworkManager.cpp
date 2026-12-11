@@ -8,14 +8,12 @@
 NetworkManager::NetworkManager(const char *timezone, const char *ntpServer)
     : timezone(timezone), ntpServer(ntpServer), lastSyncTime(0), lastConnectAttempt(0), gifBuffer(nullptr), gifBufferSize(0) {}
 
-static const char *wifiSsid()
+static bool anyWifi()
 {
-    return settings.wifiSsid[0] ? settings.wifiSsid : WIFI_SSID;
-}
-
-static const char *wifiPassword()
-{
-    return settings.wifiSsid[0] ? settings.wifiPassword : WIFI_PASSWORD;
+    for (int i = 0; i < WIFI_COUNT; ++i)
+        if (wifiSsid(i)[0])
+            return true;
+    return false;
 }
 
 void NetworkManager::setup()
@@ -26,7 +24,10 @@ void NetworkManager::setup()
 
     WiFi.persistent(false);
     WiFi.setHostname(HOSTNAME);
-    if (wifiSsid()[0] && connectWiFi(20000))
+    for (int i = 0; i < WIFI_COUNT; ++i)
+        if (wifiSsid(i)[0])
+            multi.addAP(wifiSsid(i), wifiPassword(i));
+    if (anyWifi() && connectWiFi(20000))
     {
         syncTimeWithNTP();
     }
@@ -38,25 +39,24 @@ void NetworkManager::setup()
 
 bool NetworkManager::connectWiFi(unsigned long timeoutMs)
 {
+    // Scans and connects to the strongest of the saved networks.
     SERIAL_PRINT("Connecting to WiFi ");
-    SERIAL_PRINTLN(wifiSsid());
     WiFi.mode(setupMode ? WIFI_AP_STA : WIFI_STA);
-    WiFi.begin(wifiSsid(), wifiPassword());
     lastConnectAttempt = millis();
     unsigned long start = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - start < timeoutMs)
+    while (multi.run(5000) != WL_CONNECTED && millis() - start < timeoutMs)
     {
         delay(250);
         SERIAL_PRINT(".");
     }
     bool ok = WiFi.status() == WL_CONNECTED;
-    SERIAL_PRINTLN(ok ? " connected" : " failed");
+    SERIAL_PRINTLN(ok ? String(" connected to ") + WiFi.SSID() : String(" failed"));
     return ok;
 }
 
 void NetworkManager::startSetupAP()
 {
-    WiFi.mode(wifiSsid()[0] ? WIFI_AP_STA : WIFI_AP);
+    WiFi.mode(anyWifi() ? WIFI_AP_STA : WIFI_AP);
     WiFi.softAP(SETUP_AP_NAME);
     dnsServer.start(53, "*", WiFi.softAPIP());
     setupMode = true;
@@ -86,13 +86,23 @@ void NetworkManager::update()
             if (WiFi.softAPgetStationNum() == 0)
                 stopSetupAP();
         }
-        else if (wifiSsid()[0] && millis() - lastConnectAttempt > 60000)
+        else if (anyWifi() && WiFi.softAPgetStationNum() == 0 && millis() - lastConnectAttempt > 60000)
         {
-            // keep trying the home WiFi in the background
+            // keep trying the saved networks in the background (not while someone uses the hotspot,
+            // because scanning interrupts it for a moment)
             lastConnectAttempt = millis();
-            WiFi.begin(wifiSsid(), wifiPassword());
+            multi.run(5000);
         }
         return;
+    }
+
+    if (WiFi.status() == WL_CONNECTED)
+        lastConnected = millis();
+    else if (millis() - lastConnected > 30000 && millis() - lastConnectAttempt > 60000)
+    {
+        // lost for a while: maybe another saved network is in reach now
+        lastConnectAttempt = millis();
+        multi.run(5000);
     }
 
     if (millis() - lastSyncTime >= syncInterval && isConnected())

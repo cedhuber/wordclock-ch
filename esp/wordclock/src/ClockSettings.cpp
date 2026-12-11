@@ -1,10 +1,12 @@
 #include "ClockSettings.h"
 #include <EEPROM.h>
 #include "SerialHelper.h"
+#include "Settings.h"
 
 ClockSettings settings;
 EffectSettings effectSettings;
 EasterEggSettings easterEgg;
+WifiExtra wifiExtra;
 
 namespace
 {
@@ -18,7 +20,7 @@ namespace
 
     // Both areas share one flash sector. Always open the full size, because a commit
     // rewrites the whole sector and would otherwise wipe the other area.
-    const size_t EEPROM_SIZE = 512;
+    const size_t EEPROM_SIZE = 1024;
     const size_t EFFECT_OFFSET = 256;
     const uint32_t EFFECT_MAGIC = 0x57434658; // "WCFX"
     struct StoredEffects
@@ -38,7 +40,17 @@ namespace
         EasterEggSettings data;
         uint32_t checksum;
     };
-    static_assert(EGG_OFFSET + sizeof(StoredEgg) <= EEPROM_SIZE, "EasterEggSettings too big");
+    static_assert(EGG_OFFSET + sizeof(StoredEgg) <= 512, "EasterEggSettings too big");
+
+    const size_t WIFI_OFFSET = 512;
+    const uint32_t WIFI_MAGIC = 0x57435746; // "WCWF"
+    struct StoredWifi
+    {
+        uint32_t magic;
+        WifiExtra data;
+        uint32_t checksum;
+    };
+    static_assert(WIFI_OFFSET + sizeof(StoredWifi) <= EEPROM_SIZE, "WifiExtra too big");
 
     uint32_t fnv(const void *data, size_t size)
     {
@@ -202,4 +214,67 @@ void EasterEggSettings::save()
     EEPROM.put(EGG_OFFSET, stored);
     EEPROM.commit();
     EEPROM.end();
+}
+
+void WifiExtra::load()
+{
+    EEPROM.begin(EEPROM_SIZE);
+    StoredWifi stored;
+    EEPROM.get(WIFI_OFFSET, stored);
+    EEPROM.end();
+    if (stored.magic == WIFI_MAGIC && stored.checksum == fnv(&stored.data, sizeof(WifiExtra)))
+    {
+        *this = stored.data;
+        for (int i = 0; i < WIFI_COUNT - 1; ++i)
+        {
+            ssid[i][sizeof(ssid[i]) - 1] = 0;
+            password[i][sizeof(password[i]) - 1] = 0;
+        }
+    }
+    else
+        *this = WifiExtra();
+}
+
+void WifiExtra::save()
+{
+    StoredWifi stored;
+    stored.magic = WIFI_MAGIC;
+    stored.data = *this;
+    stored.checksum = fnv(this, sizeof(WifiExtra));
+    EEPROM.begin(EEPROM_SIZE);
+    EEPROM.put(WIFI_OFFSET, stored);
+    EEPROM.commit();
+    EEPROM.end();
+}
+
+const char *wifiSsid(int i)
+{
+    if (i == 0)
+        return settings.wifiSsid[0] ? settings.wifiSsid : WIFI_SSID;
+    return (i > 0 && i < WIFI_COUNT) ? wifiExtra.ssid[i - 1] : "";
+}
+
+const char *wifiPassword(int i)
+{
+    if (i == 0)
+        return settings.wifiSsid[0] ? settings.wifiPassword : WIFI_PASSWORD;
+    return (i > 0 && i < WIFI_COUNT) ? wifiExtra.password[i - 1] : "";
+}
+
+bool setWifi(int i, const char *newSsid, const char *newPassword)
+{
+    if (i < 0 || i >= WIFI_COUNT)
+        return false;
+    char *ss = i == 0 ? settings.wifiSsid : wifiExtra.ssid[i - 1];
+    char *pw = i == 0 ? settings.wifiPassword : wifiExtra.password[i - 1];
+    const size_t ssSize = sizeof(settings.wifiSsid), pwSize = sizeof(settings.wifiPassword);
+    if (strlen(newSsid) >= ssSize || strlen(newPassword) >= pwSize)
+        return false;
+    if (strcmp(ss, newSsid) == 0 && strcmp(pw, newPassword) == 0)
+        return false;
+    memset(ss, 0, ssSize);
+    memset(pw, 0, pwSize);
+    strncpy(ss, newSsid, ssSize - 1);
+    strncpy(pw, newPassword, pwSize - 1);
+    return true;
 }

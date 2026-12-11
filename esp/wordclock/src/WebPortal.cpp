@@ -156,10 +156,18 @@ String WebPortal::page()
     h += settings.fade ? " checked" : "";
     h += F("><label for='fade'>Sanft überblenden</label></div></fieldset>");
 
-    h += F("<fieldset><legend>WLAN</legend><label>Netzwerk (SSID)</label><input type='text' name='ssid' maxlength='32' value='");
-    h += htmlEscape(settings.wifiSsid[0] ? settings.wifiSsid : WIFI_SSID);
-    h += F("'><label>Passwort</label><input type='password' name='pass' maxlength='64' placeholder='unverändert lassen'>"
-           "<p class='muted'>Nach einer WLAN-Änderung startet die Uhr neu.</p></fieldset>"
+    h += F("<fieldset><legend>WLAN</legend>");
+    for (int i = 0; i < WIFI_COUNT; ++i)
+    {
+        String n(i + 1);
+        bool active = network->isConnected() && wifiSsid(i)[0] && WiFi.SSID() == wifiSsid(i);
+        h += "<label>Netzwerk " + n + (active ? " &middot; verbunden" : "") + "</label><input type='text' name='ssid" + n +
+             "' maxlength='32' placeholder='leer = nicht verwendet' value='";
+        h += htmlEscape(wifiSsid(i));
+        h += "'><input type='password' name='pass" + n + "' maxlength='64' placeholder='" +
+             (wifiSsid(i)[0] ? "Passwort unverändert lassen" : "Passwort") + "' style='margin-top:6px'>";
+    }
+    h += F("<p class='muted'>Die Uhr nimmt das stärkste gespeicherte Netz. Nach einer WLAN-Änderung startet sie neu.</p></fieldset>"
            "<button type='submit'>Speichern</button></form>");
 
     if (!network->isConnected())
@@ -205,21 +213,23 @@ void WebPortal::handleSave()
     settings.showMinuteDots = server.hasArg("dots");
     settings.fade = server.hasArg("fade");
 
-    // WiFi: an empty password field keeps the stored password for the same network.
+    // WiFi: an empty password field keeps the stored password for the same network,
+    // an empty network name clears the slot.
     bool wifiChanged = false;
-    String ssid = server.arg("ssid");
-    String pass = server.arg("pass");
-    const char *currentSsid = settings.wifiSsid[0] ? settings.wifiSsid : WIFI_SSID;
-    bool sameNetwork = ssid == currentSsid;
-    if (ssid.length() > 0 && ssid.length() < sizeof(settings.wifiSsid) && pass.length() < sizeof(settings.wifiPassword) &&
-        (!sameNetwork || pass.length() > 0))
+    for (int i = 0; i < WIFI_COUNT; ++i)
     {
-        memset(settings.wifiSsid, 0, sizeof(settings.wifiSsid));
-        memset(settings.wifiPassword, 0, sizeof(settings.wifiPassword));
-        strncpy(settings.wifiSsid, ssid.c_str(), sizeof(settings.wifiSsid) - 1);
-        strncpy(settings.wifiPassword, pass.c_str(), sizeof(settings.wifiPassword) - 1);
-        wifiChanged = true;
+        String n(i + 1);
+        if (!server.hasArg("ssid" + n))
+            continue;
+        String ssid = server.arg("ssid" + n);
+        String pass = server.arg("pass" + n);
+        ssid.trim();
+        if (ssid.length() > 0 && ssid == wifiSsid(i) && pass.length() == 0)
+            pass = wifiPassword(i);
+        wifiChanged |= setWifi(i, ssid.c_str(), pass.c_str());
     }
+    if (wifiChanged)
+        wifiExtra.save();
 
     settings.save();
     clock->invalidate();

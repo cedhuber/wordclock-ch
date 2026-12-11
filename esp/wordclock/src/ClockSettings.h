@@ -65,3 +65,24 @@ struct EasterEggSettings
 
 extern EasterEggSettings easterEgg;
 #endif
+
+#ifndef WIFI_SLOTS
+#define WIFI_SLOTS
+// Up to 3 WiFi networks. Network 1 lives in ClockSettings (so existing clocks keep it),
+// networks 2 and 3 in their own flash area.
+const int WIFI_COUNT = 3;
+struct WifiExtra
+{
+    char ssid[WIFI_COUNT - 1][33] = {};
+    char password[WIFI_COUNT - 1][65] = {};
+
+    void load();
+    void save();
+};
+
+extern WifiExtra wifiExtra;
+
+const char *wifiSsid(int i);     // "" if the slot is empty; slot 0 falls back to WIFI_SSID from config.h
+const char *wifiPassword(int i);
+bool setWifi(int i, const char *ssid, const char *password); // true if something changed, does not save
+#endif
