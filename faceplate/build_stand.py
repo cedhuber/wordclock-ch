@@ -1,10 +1,14 @@
 """
-Stand with NodeMCU box for the 12-screw variant.
+Foot with NodeMCU (Amica v2) compartment for the 12-screw variant.
 
-A bracket is screwed to the 4 bottom screws of the clock (through the back plate into the
-faceplate posts, M3 x 16-20 mm). The clock leans back by TILT degrees. Behind it a base plate
-stands on the table and carries a box for the NodeMCU with an opening for the micro USB port
-(facing backwards) and a slot for the LED cables. The lid is screwed on with 2 M3 screws.
+A hollow rectangular block, as wide as the clock, is screwed to the 4 bottom screws of the
+clock (from inside the block through the back plate into the faceplate posts, M3 x 16).
+Its front face is tilted, so the clock leans back by TILT degrees. The block is open at the
+bottom; a bottom plate with 4 stand-offs for the NodeMCU closes it with 4 M3 screws.
+
+  - micro USB opening in the back wall, on the right (seen from the front)
+  - notch in the front wall on the right for the LED cable coming out of the back plate
+  - print the foot upside down (flat top on the bed), the plate flat: no supports needed
 
   python build_stand.py print/mit-12-schrauben/fuss/
 """
@@ -19,18 +23,26 @@ import trimesh
 import build_faceplate as fp
 
 TILT = 8.0                          # degrees the clock leans back
-HALF_X = 86.6                       # corner holes of the back plate, from its centre
+W = 187.12                          # as wide as the clock
+H = 32.0                            # height of the foot
+D = 70.0                            # depth on the table
+R = 6.0                             # rounding of the back top edge
+FW, WALL = 3.5, 2.4                 # front wall (screws), other walls
+PLATE = 2.0
+HALF_X = 86.6
 SCREW_X = (-HALF_X, -HALF_X / 3, HALF_X / 3, HALF_X)
-SCREW_Z = 89.305 - 82.35            # bottom holes above the bottom edge of the clock
-BRACKET_W, BRACKET_H, T = 184.0, 26.0, 3.0
-BASE_DEPTH = 85.0
+SCREW_V = 89.305 - 82.35            # bottom holes above the bottom edge of the clock
 HOLE = 3.4
 
-# NodeMCU (LoLin v3 is 58 x 31 mm, Amica v2 49 x 26 mm; both fit, the board rests on ledges)
-BOARD_L, BOARD_W = 58.5, 31.5
-BOX_WALL, BOX_H = 2.0, 24.0         # inner height
-LEDGE_Z, LEDGE_W = 9.0, 2.0         # board rests on ledges this high (room for header pins)
-USB_W, USB_H = 12.0, 8.0
+# NodeMCU Amica v2: 49 x 26 mm, mounting holes d3 about 43 x 21 mm apart
+BOARD_L, BOARD_W = 49.0, 26.0
+HOLES_L, HOLES_W = 43.0, 21.0
+BOARD_X = 55.0                      # centre of the board (right side, seen from the front)
+STANDOFF = 9.0                      # room for header pins under the board
+USB_W, USB_H = 12.0, 9.0
+
+TAN = math.tan(math.radians(TILT))
+COS = math.cos(math.radians(TILT))
 
 
 def M(mesh):
@@ -41,105 +53,117 @@ def box(x0, y0, z0, x1, y1, z1):
     return trimesh.creation.box(bounds=[[x0, y0, z0], [x1, y1, z1]])
 
 
-def cyl_y(x, z, d, y0, y1):
-    c = trimesh.creation.cylinder(radius=d / 2, height=y1 - y0, sections=64)
-    c.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
-    c.apply_translation([x, (y0 + y1) / 2, z])
-    return c
-
-
-def cyl_z(x, y, d, z0, z1):
-    c = trimesh.creation.cylinder(radius=d / 2, height=z1 - z0, sections=64)
+def cyl_z(x, y, d, z0, z1, sections=64):
+    c = trimesh.creation.cylinder(radius=d / 2, height=z1 - z0, sections=sections)
     c.apply_translation([x, y, (z0 + z1) / 2])
     return c
 
 
-def bracket():
-    """In the clock frame: x along the clock, y backwards from the back plate, z up the clock."""
-    b = M(box(-BRACKET_W / 2, 0, 0, BRACKET_W / 2, T, BRACKET_H))
-    for x in SCREW_X:
-        b = b - M(cyl_y(x, SCREW_Z, HOLE, -1, T + 1))
-    # tilt: the top of the clock goes backwards (+y)
-    rot = trimesh.transformations.rotation_matrix(math.radians(-TILT), [1, 0, 0])
-    m = fp.to_trimesh(b)
-    m.apply_transform(rot)
+def extrude_yz(poly, x0, x1):
+    """Extrude a polygon in the (y, z) plane along x."""
+    m = trimesh.creation.extrude_polygon(poly, x1 - x0)
+    m.apply_transform(np.array([[0, 0, 1, x0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float))
+    return m
+
+
+def rounded_top_back(poly, r):
+    clip = shapely.box(-50, -50, D, H).buffer(-r, join_style="round").buffer(r, join_style="round")
+    return poly.intersection(clip)
+
+
+def to_world(m):
+    """Clock frame (y = backwards from the back plate, z = up along the clock) to the table."""
+    m.apply_transform(trimesh.transformations.rotation_matrix(math.radians(-TILT), [1, 0, 0]))
     return m
 
 
 def main(out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    br = bracket()
-    floor = br.bounds[0][2]
-    br.apply_translation([0, 0, -floor])          # lowest point of the bracket on the table
-    tan = math.tan(math.radians(TILT))
-    y_back = T * math.cos(math.radians(TILT))       # bracket back side at table height
 
-    part = M(br)
-    base_y0 = br.bounds[0][1]
-    part = part + M(box(-BRACKET_W / 2, base_y0, 0, BRACKET_W / 2, y_back + BASE_DEPTH, T))
+    outer = rounded_top_back(shapely.Polygon([(0, 0), (H * TAN, H), (D, H), (D, 0)]), R)
+    f0 = FW / COS
+    inner = shapely.Polygon([(f0 - 2 * TAN, -2), (f0 + (H - WALL) * TAN, H - WALL),
+                             (D - WALL, H - WALL), (D - WALL, -2)])
+    inner = inner.intersection(shapely.box(-50, -50, D - WALL, H - WALL).buffer(-(R - WALL)).buffer(R - WALL))
+    xi = W / 2 - WALL
+    outer_m = M(extrude_yz(outer, -W / 2, W / 2))
+    body = outer_m - M(extrude_yz(inner, -xi, xi))
 
-    # gussets between bracket and base
-    for x in (-75.0, -35.0, 35.0, 75.0):
-        h = 20.0
-        y0 = y_back + T * tan - 0.5
-        tri = shapely.Polygon([(y0, T - 0.1), (y0 + h * tan, T + h), (y0 + 35, T - 0.1)])
-        g = trimesh.creation.extrude_polygon(tri, 3.0)   # extruded along z, polygon in (y, z)
-        g.apply_transform(np.array([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float))
-        g.apply_translation([x - 1.5, 0, 0])
-        part = part + M(g)
+    # pillars for the bottom plate screws (full height, so they print without supports)
+    tabs = [(-60.0, "back"), (15.0, "back"), (-57.0, "front"), (57.0, "front")]
+    tab_xy = []
+    for x, side in tabs:
+        if side == "back":
+            y0, y1 = D - WALL - 9, D
+        else:
+            y0, y1 = 0, f0 + 2 * TAN + 7
+        p = M(box(x - 4.5, y0, PLATE, x + 4.5, y1, H)) ^ outer_m
+        body = body + p
+        tab_xy.append((x, (y0 + y1) / 2 if side == "back" else y1 - 3.5))
+    for x, y in tab_xy:
+        body = body - M(cyl_z(x, y, 2.6, PLATE - 1, PLATE + 10))
 
-    # NodeMCU box on the base, long side front to back, USB at the back
-    iw, il = BOARD_W + 1.0, BOARD_L + 1.5
-    bx0, by0 = -iw / 2 - BOX_WALL, y_back + 38.0 - 0  # behind the gussets
-    by0 = y_back + BASE_DEPTH - il - 2 * BOX_WALL
-    bx1, by1 = iw / 2 + BOX_WALL, by0 + il + 2 * BOX_WALL
-    shell = M(box(bx0, by0, 0, bx1, by1, T + BOX_H)) - M(box(-iw / 2, by0 + BOX_WALL, T, iw / 2, by1 - BOX_WALL, T + BOX_H + 1))
-    # ledges for the board
+    # screw holes to the clock and the cable notch, in the clock frame
+    holes = None
+    for x in SCREW_X:
+        c = trimesh.creation.cylinder(radius=HOLE / 2, height=FW + 4, sections=64)
+        c.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
+        c.apply_translation([x, FW / 2, SCREW_V])
+        holes = M(c) if holes is None else holes + M(c)
+    notch = box(74.0, -1, 12.0, xi, FW + 1, 27.0)
+    body = body - M(to_world(fp.to_trimesh(holes))) - M(to_world(notch))
+
+    # micro USB opening in the back wall (USB plug sits about 3 mm above the board top)
+    zb = PLATE + STANDOFF + 1.6
+    body = body - M(box(BOARD_X - USB_W / 2, D - WALL - 1, zb + 1.5 - USB_H / 2,
+                        BOARD_X + USB_W / 2, D + 1, zb + 1.5 + USB_H / 2))
+    foot = fp.to_trimesh(body)
+
+    # bottom plate with stand-offs; sits inside the walls, flush with the bottom
+    c = 0.3
+    py0, py1 = f0 + c, D - WALL - c
+    plate = M(box(-xi + c, py0, 0, xi - c, py1, PLATE))
+    by1 = D - WALL - 1.0                       # back edge of the board, 1 mm from the wall
+    by0 = by1 - BOARD_L
+    cy = (by0 + by1) / 2
     for sx in (-1, 1):
-        x0 = sx * iw / 2 - (LEDGE_W if sx > 0 else 0)
-        shell = shell + M(box(min(x0, x0 + LEDGE_W), by0 + BOX_WALL, T, max(x0, x0 + LEDGE_W), by1 - BOX_WALL, T + LEDGE_Z))
-    # micro USB opening in the back wall, centred, just above the board
-    zb = T + LEDGE_Z
-    shell = shell - M(box(-USB_W / 2, by1 - BOX_WALL - 1, zb - 2, USB_W / 2, by1 + 1, zb - 2 + USB_H))
-    # cable slot in the front wall (towards the clock), open at the top
-    shell = shell - M(box(-8, by0 - 1, T + BOX_H - 10, 8, by0 + BOX_WALL + 1, T + BOX_H + 1))
-    # screw ears for the lid
-    for sx in (-1, 1):
-        ex = sx * (iw / 2 + BOX_WALL + 4)
-        ear = M(box(ex - 4, (by0 + by1) / 2 - 5, T + BOX_H - 6, ex + 4, (by0 + by1) / 2 + 5, T + BOX_H))
-        ear = ear + M(box(min(ex, sx * (iw / 2 + BOX_WALL)) - 0.01, (by0 + by1) / 2 - 5, T + BOX_H - 6,
-                          max(ex, sx * (iw / 2 + BOX_WALL)) + 0.01, (by0 + by1) / 2 + 5, T + BOX_H))
-        shell = shell + ear - M(cyl_z(ex, (by0 + by1) / 2, 2.6, T + BOX_H - 6.5, T + BOX_H + 1))
-    part = part + shell
-    # keep the space of the clock itself free (it leans on the bracket)
-    clock = box(-100, -20, 0, 100, 0, 200)
-    clock.apply_transform(trimesh.transformations.rotation_matrix(math.radians(-TILT), [1, 0, 0]))
-    clock.apply_translation([0, 0, -floor])
-    part = part - M(clock)
-    stand = fp.to_trimesh(part)
+        for sy in (-1, 1):
+            x, y = BOARD_X + sx * HOLES_W / 2, cy + sy * HOLES_L / 2
+            plate = plate + M(cyl_z(x, y, 6.0, PLATE - 0.1, PLATE + STANDOFF))
+            plate = plate - M(cyl_z(x, y, 2.2, PLATE + 1, PLATE + STANDOFF + 1))
+    for x, y in tab_xy:
+        plate = plate - M(cyl_z(x, y, HOLE, -1, PLATE + 1))
+        cone = trimesh.creation.cone(radius=3.2, height=3.2, sections=64)   # countersink from below
+        cone.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0]))
+        cone.apply_translation([x, y, 3.2 - 1.6])
+        plate = plate - M(cone)
+    plate_m = fp.to_trimesh(plate)
 
-    # lid, printed flat: plate with the ears and a lip that fits into the box
-    lid = M(box(bx0, by0, 0, bx1, by1, 2.0))
-    for sx in (-1, 1):
-        ex = sx * (iw / 2 + BOX_WALL + 4)
-        lid = lid + M(box(min(ex - 4, sx * (iw / 2)), (by0 + by1) / 2 - 5, 0, max(ex + 4, sx * (iw / 2)), (by0 + by1) / 2 + 5, 2.0))
-        lid = lid - M(cyl_z(ex, (by0 + by1) / 2, HOLE, -1, 3))
-    lip = M(box(-iw / 2 + 0.3, by0 + BOX_WALL + 0.3, 2.0, iw / 2 - 0.3, by1 - BOX_WALL - 0.3, 4.0)) - \
-          M(box(-iw / 2 + 1.5, by0 + BOX_WALL + 1.5, 1.9, iw / 2 - 1.5, by1 - BOX_WALL - 1.5, 4.1))
-    # the lip must leave the cable slot and the USB opening free: only along the long sides
-    lip = lip - M(box(-9, by0, 1.9, 9, by0 + BOX_WALL + 2, 4.1)) - M(box(-USB_W / 2 - 1, by1 - BOX_WALL - 2, 1.9, USB_W / 2 + 1, by1, 4.1))
-    lid = fp.to_trimesh(lid + lip)
-    lid.apply_translation([0, -(by0 + by1) / 2 - 60, 0])
+    # checks: the plate fits into the foot, the board does not hit a pillar
+    assert (M(plate_m.copy()) ^ body).volume() < 1e-3, "plate collides with foot"
+    board = M(box(BOARD_X - BOARD_W / 2, by0, PLATE + STANDOFF, BOARD_X + BOARD_W / 2, by1, PLATE + STANDOFF + 14))
+    assert (board ^ body).volume() < 1e-3, "board collides with foot"
 
-    stand.export(out / "fuss_mit_nodemcu_box.stl")
-    lid.export(out / "deckel.stl")
+    plate_print = plate_m.copy()
+    plate_print.apply_translation([0, -D - 15, 0])
+    foot_print = foot.copy()
+    foot_print.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0]))
+    foot_print.apply_translation([0, 0, -foot_print.bounds[0][2]])
+
+    for f in out.glob("*"):
+        f.unlink()
+    foot_print.export(out / "fuss.stl")
+    plate_print.export(out / "bodenplatte.stl")
     scene = trimesh.Scene()
-    scene.add_geometry(stand, node_name="Fuss")
-    scene.add_geometry(lid, node_name="Deckel")
-    scene.export(out / "fuss_und_deckel.3mf")
-    print("stand", [round(v, 1) for v in stand.extents], stand.is_watertight,
-          "lid", [round(v, 1) for v in lid.extents], lid.is_watertight)
+    scene.add_geometry(foot_print, node_name="Fuss")
+    scene.add_geometry(plate_print, node_name="Bodenplatte")
+    scene.export(out / "fuss_und_bodenplatte.3mf")
+    # assembled, for previews
+    asm = trimesh.util.concatenate([foot, plate_m])
+    asm.export("/tmp/fuss_assembled.stl")
+    print("foot", [round(v, 1) for v in foot.extents], foot.is_watertight, foot.body_count,
+          "plate", [round(v, 1) for v in plate_m.extents], plate_m.is_watertight)
 
 
 if __name__ == "__main__":
