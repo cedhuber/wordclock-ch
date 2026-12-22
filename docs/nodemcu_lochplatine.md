@@ -49,7 +49,7 @@ Andere Masse lassen sich oben in [`faceplate/build_stand.py`](../faceplate/build
 - Die Bauteile stecken auf der einen Seite, gelötet wird auf der anderen mit den Kupferringen.
 - **Punktraster** (einzelne Ringe): Die Löcher sind nicht verbunden. Die Verbindungen entstehen mit blankem Draht auf der Lötseite.
 - **Streifenraster** (durchgehende Kupferbahnen): Die Bahnen müssen **entlang der Reihen** laufen (im Bild waagrecht).
-  Dann verbinden sie schon alles, und nichts muss aufgetrennt werden. In den Reihen 5, 7 und 10 wegen des Stroms trotzdem den Draht auflöten.
+  Dann muss nichts aufgetrennt werden. Die Verbindungen von Reihe zu Reihe entstehen auch hier mit umgebogenen Beinen. In den Reihen 4, 7 und 10 wegen des Stroms trotzdem den Draht auflöten.
 - Löten: Spitze etwa 350 °C (bleihaltiges Lot etwas weniger). Ring **und** Bein 1–2 s erhitzen, Lot dazugeben, Lot weg, Spitze weg.
   Gut ist ein glänzender kleiner Kegel. Eine Kugel, die nur obenauf sitzt, nochmals erhitzen.
 
@@ -64,20 +64,20 @@ Gezeichnet sind 24 × 18 Löcher. Bei einer anderen Lochzahl ebenfalls von links
 
 | Bauteil | von (Spalte/Reihe) | nach |
 |---|---|---|
-| Polyfuse (Richtung egal) | 17/5 | 17/7 |
+| Polyfuse (Richtung egal) | 17/4 | 17/6 |
 | Widerstand 330 Ω, orange-orange-braun (Richtung egal) | 8/12 | 12/14 |
-| Elko **+** (langes Bein) | 23/7 | |
-| Elko **−** (Seite mit hellem Streifen) | 23/10 | |
+| Elko **+** (langes Bein) | 23/8 | |
+| Elko **−** (Seite mit hellem Streifen) | 23/11 | |
 
 | Kabel | Loch | Querschnitt |
 |---|---|---|
-| USB-C-Modul VBUS (5 V) | 20/5 | 0,5 mm² |
-| USB-C-Modul GND | 14/10 | 0,5 mm² |
-| LED 5V | 21/7 | 0,5 mm² |
-| LED GND | 18/10 | 0,5 mm² |
+| USB-C-Modul VBUS (5 V) | 20/4 | 0,5 mm² |
+| USB-C-Modul GND | 14/11 | 0,5 mm² |
+| LED 5V | 21/8 | 0,5 mm² |
+| LED GND | 18/11 | 0,5 mm² |
 | LED DIN | 14/14 | dünn |
-| NodeMCU VIN | 2/7 | dünn oder 0,5 mm² |
-| NodeMCU GND | 2/10 | dünn oder 0,5 mm² |
+| NodeMCU VIN | 2/8 | dünn oder 0,5 mm² |
+| NodeMCU GND | 2/11 | dünn oder 0,5 mm² |
 | NodeMCU RX | 5/12 | dünn |
 
 Am USB-C-Modul bleiben CC1, CC2, D+, D−, SBU1 und SBU2 frei. Hat der LED-Streifen einen JST-Stecker und zusätzlich zwei
@@ -96,8 +96,12 @@ einzelne Stromkabel, wird vom JST-Stecker nur die Datenader gebraucht. Seine 5V-
 5. **Polyfuse** einstecken, löten und flach auf die Platine biegen.
 6. **Elko:** Beine rechtwinklig biegen, sodass er neben dem rechten Rand liegt. Polung zweimal prüfen, dann löten.
    Falsch herum kann er platzen.
-7. **Verbindungen auf der Lötseite:** blanken Draht wie im Bild auflegen und an jedem zweiten Ring festlöten.
-   Die 5V- und die GND-Schiene auf ganzer Länge mit Lot verstärken. Überstehende Beine abschneiden.
+7. **Verbindungen auf der Lötseite:**
+   - Die 5V-Schiene (Reihe 7) und die GND-Schiene (Reihe 10) aus blankem Draht oder verdrillter Litze von Spalte 2 bis 23 auflegen, etwa an jedem
+     vierten Ring festlöten und auf ganzer Länge verzinnen. Die Schienen verdecken ihre Löcher, darum stecken Beine und Kabel in der Reihe daneben.
+   - Beine und Kabelenden aus den Reihen 6 und 8 zur 5V-Schiene biegen und anlöten, die aus Reihe 11 zur GND-Schiene.
+   - Reihe 9 bleibt frei, sie trennt 5V von GND.
+   - Die kurzen Drähte in den Reihen 4, 12 und 14 auflegen und an beiden Enden anlöten. Überstehende Beine abschneiden.
 8. **USB-C-Modul anlöten:** Kabelenden abisolieren, verdrillen, verzinnen, einstecken, löten.
    Für dicke Kabel das Loch auf 1,2 mm aufbohren.
 9. **Ohne Strom messen:**
