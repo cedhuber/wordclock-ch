@@ -1,6 +1,6 @@
 # Wortuhr (Schweizerdeutsch): Druckdateien
 
-Alles, was für die fertige Uhr gebraucht wurde. Lizenz: siehe [LICENSE.md](LICENSE.md)
+Alle Teile für die fertige Uhr. Lizenz: siehe [LICENSE.md](LICENSE.md)
 (CC BY-NC-SA 4.0, abgeleitet von johniaks Modell). Die Rückwand hier ist vom Original abgeleitet.
 
 ## Faceplate (12 Schraubpfosten)
@@ -21,17 +21,23 @@ Gegen Durchleuchten an den Buchstabenrändern: Elefantenfuss-Kompensation 0, „
 `rueckwand_12_loecher.stl`: die Original-Rückwand mit 8 zusätzlichen Löchern (d3,3), passend zu den
 12 Pfosten der Faceplate. Flach drucken.
 
-## Fuss mit NodeMCU-Fach (`fuss/`)
+## Fuss mit NodeMCU, Lochplatine und USB-C (`fuss/`)
 
-`fuss_und_bodenplatte.3mf` ist schon richtig gedreht: Fuss mit der Oberseite aufs Bett, Platte flach,
-keine Stützen. 16 mm hoch, so breit wie die Uhr, die Uhr lehnt 8° nach hinten.
+![Bodenplatte und Fuss](fuss/vorschau.png)
 
-1. Fuss bei offener Unterseite mit 4× M3×16 (Innensechskant, Winkelschlüssel) durch Rückwand in die
-   4 unteren Pfosten schrauben (die Rückwand wird dabei gleich mit festgeschraubt).
-2. NodeMCU Amica (ohne Stiftleisten unten) mit 4× M2,5×6 auf die Abstandshalter der Bodenplatte
-   schrauben, Micro-USB nach hinten.
-3. Displaykabel rechts vorne von oben in die Aussparung legen.
-4. Bodenplatte mit 4× M3 Senkkopf von unten einschrauben (Senkungen, steht plan).
+`fuss_und_bodenplatte.3mf` enthält beide Teile richtig gedreht: Fuss mit der Oberseite aufs Bett, Platte flach,
+keine Stützen. Einzeln: `fuss.stl` und `bodenplatte.stl`. Der Fuss ist 16 mm hoch und so breit wie die Uhr, die Uhr lehnt 8° nach hinten.
+
+Zusammenbau (Verdrahtung: [docs/nodemcu_lochplatine.md](../docs/nodemcu_lochplatine.md)):
+
+1. Fuss bei offener Unterseite mit 4× M3×16 (Innensechskant, Winkelschlüssel) durch die Rückwand in die
+   4 unteren Pfosten der Frontplatte schrauben. Die Rückwand wird dabei mit festgeschraubt.
+2. Auf die Bodenplatte schrauben:
+   - Lochplatine mit 4× M2,5×6
+   - NodeMCU Amica v2 mit den Pins nach oben (auf 2 bis 3 mm gekürzt) und der Micro-USB-Buchse nach hinten, 4× M2,5×6
+   - USB-C-Modul in seine Führung, Buchse nach hinten, 2× M2×6 oder Heisskleber
+3. LED-Kabel rechts vorne von oben in die Aussparung legen.
+4. Bodenplatte mit 4× M3 Senkkopf von unten einschrauben.
 
 ## Skripte (`../faceplate/`)
 
