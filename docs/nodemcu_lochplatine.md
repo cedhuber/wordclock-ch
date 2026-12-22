@@ -23,7 +23,7 @@ USB-C GND ───────────────┬── LED GND
 | Elko | 1000 µF, mindestens 6,3 V, höchstens 9 mm dick und 18 mm lang |
 | Widerstand | 330 Ω, 1/4 W |
 | Kabel | 0,5 mm² für Strom, dünne Litze für Daten, blanker Kupferdraht 0,8 mm |
-| Schrauben | 8× M2,5×6, 2× M2×6 (oder Heisskleber), 4× M3 Senkkopf |
+| Schrauben | 8× M2,5×6, 2× M2×5 (oder Heisskleber), 4× M3 Senkkopf |
 | Netzteil | USB-C, 5 V, mindestens 2 A |
 
 Ohne die 5,1-kΩ-Widerstände an CC1 und CC2 liefert ein USB-C-Netzteil an einem C-auf-C-Kabel keinen Strom.
