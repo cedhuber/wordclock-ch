@@ -33,7 +33,7 @@ Zusammenbau (Verdrahtung: [docs/nodemcu_lochplatine.md](../docs/nodemcu_lochplat
 1. Fuss bei offener Unterseite mit 4× M3×16 (Innensechskant, Winkelschlüssel) durch die Rückwand in die
    4 unteren Pfosten der Frontplatte schrauben. Die Rückwand wird dabei mit festgeschraubt.
 2. Auf die Bodenplatte schrauben:
-   - Lochplatine mit 4× M2,5×6
+   - Lochplatine mit 4× M2,5×6 und dünner Unterlegscheibe (die Löcher sind 4,2 mm tief)
    - NodeMCU Amica v2 mit den Pins nach oben (auf 2 bis 3 mm gekürzt) und der Micro-USB-Buchse nach hinten, 4× M2,5×6
    - USB-C-Modul in seine Führung, Buchse nach hinten, 2× M2×6 oder Heisskleber
 3. LED-Kabel rechts vorne von oben in die Aussparung legen.
