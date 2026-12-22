@@ -7,7 +7,8 @@ Fork of [johniak/word-clock](https://github.com/johniak/word-clock) that tells t
 
 ## Schnellstart
 
-1. **Strom anschliessen:** Micro-USB hinten am Fuss (Netzteil oder Powerbank, mind. 1 A).
+1. **Strom anschliessen:** USB-C am Fuss (Netzteil mind. 2 A). Die Micro-USB-Buchse des NodeMCU ist nur zum
+   Flashen da, Aufbau siehe [docs/nodemcu_lochplatine.md](docs/nodemcu_lochplatine.md).
 2. **Erstes Einrichten:** Findet die Uhr kein bekanntes WLAN, öffnet sie nach ca. 20 s den Hotspot
    **`WORTUHR-SETUP`** (ohne Passwort). Die Minutenpunkte blinken dann blau.
 3. Mit dem Handy verbinden. Die Setup-Seite öffnet sich meist von selbst, sonst **http://192.168.4.1** aufrufen.
@@ -33,6 +34,7 @@ sanftes Überblenden, Anzeigemodus (Uhr, Effekte, Lauftext, Wortspiel) und die W
 - First setup without WiFi in `config.h`: the clock opens the hotspot `WORTUHR-SETUP` with a captive portal (minute dots blink blue). Without internet the time can be taken from the phone.
 - Time zone as POSIX string (default Switzerland), summer time switches automatically.
 - Second PlatformIO environment `nodemcuv2` for an ESP8266 NodeMCU (LED data on RX (GPIO3) via I2S DMA, so WiFi cannot cause flicker; hourly GIF disabled for lack of RAM).
+- Software current limit for the LEDs (`LED_MAX_MA`, default 1000 mA on the NodeMCU with its own LED supply line, 400 mA on the other boards). Frames that would need more are dimmed. The estimate assumes 20 mA per colour channel plus 1 mA idle per LED.
 - Faceplate: `faceplate/build_faceplate.py` takes the original faceplate STL from MakerWorld, keeps frame, light grid and screw posts, and swaps the letters for the Swiss German grid in `SwissTime.h` (output: body + letter inlays as STL and 3MF). Ready-to-print files (faceplate with 12 screw posts, back plate with 12 holes, foot with NodeMCU compartment) are in `print/` (CC BY-NC-SA 4.0, derived from johniak's MakerWorld model).
 - Only the ESP firmware is translated. The Raspberry Pi code is still the English original.
 
@@ -40,6 +42,7 @@ sanftes Überblenden, Anzeigemodus (Uhr, Effekte, Lauftext, Wortspiel) und die W
 1. Copy `esp/wordclock/src/config.h.example` to `config.h`. WiFi there is optional, it can also be set in the hotspot.
 2. Open `esp/wordclock` in VS Code with PlatformIO and build/upload `esp32doit-devkit-v1` or `nodemcuv2`.
 3. Test the time logic on a PC: `g++ -std=c++17 -Iesp/wordclock/src esp/wordclock/test/host/test_swiss_time.cpp && ./a.out`
+   (same for `test_current_limit.cpp`)
 
 ---
 

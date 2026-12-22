@@ -10,7 +10,7 @@
 #include "Effects.h"
 
 NetworkManager networkManager(TIMEZONE, NTP_SERVER);
-ClockDisplayHAL clockDisplayHAL(LED_PIN, 255);
+ClockDisplayHAL clockDisplayHAL(LED_PIN);
 GifPlayer gifPlayer(&clockDisplayHAL);
 fx::Effects effects;
 WordClock wordClock(&clockDisplayHAL, &networkManager, &gifPlayer, &effects);
