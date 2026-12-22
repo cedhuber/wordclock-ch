@@ -126,8 +126,8 @@ String WebPortal::page()
     h += String(effectSettings.brightness);
     h += F("</span>%</label><input type='range' min='1' max='100' name='fxb' value='");
     h += String(effectSettings.brightness);
-    h += F("' oninput='ev.textContent=this.value'><p class='muted'>Volle Helligkeit über die ganze Fläche braucht viel Strom, "
-           "am USB-Anschluss besser unter 30% bleiben.</p><button type='submit'>Anzeigen</button></fieldset></form>");
+    h += F("' oninput='ev.textContent=this.value'><p class='muted'>Braucht das Bild zu viel Strom, "
+           "dimmt die Uhr automatisch. Mehr Prozent machen es dann nicht heller.</p><button type='submit'>Anzeigen</button></fieldset></form>");
 
     h += F("<form method='post' action='/save'>");
 

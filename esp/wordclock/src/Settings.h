@@ -30,6 +30,28 @@
 #endif
 #endif
 
+// Limit for the current of all LEDs together, in mA. Brighter frames are dimmed to fit.
+#ifndef LED_MAX_MA
+#if defined(ESP8266)
+// The strip has its own 5 V line, only the board's supply goes through the NodeMCU
+// (docs/nodemcu_lochplatine.md). Needs a 2 A power supply.
+#define LED_MAX_MA 1000
+#else
+// The LEDs are powered through the controller board: its USB socket and traces carry this
+// current plus the board's own (about 100 mA, short WiFi peaks above 300 mA).
+#define LED_MAX_MA 400
+#endif
+#endif
+
+// Brightness of a new clock in percent. Chosen so that every time of day fits into LED_MAX_MA,
+// otherwise long phrases would look darker than short ones.
+#if LED_MAX_MA >= 1000
+#define DEFAULT_DAY_BRIGHTNESS 60
+#define DEFAULT_NIGHT_BRIGHTNESS 15
+#else
+#define DEFAULT_DAY_BRIGHTNESS 20
+#define DEFAULT_NIGHT_BRIGHTNESS 5
+#endif
 
 // POSIX time zone string. Default: Switzerland (CET/CEST with automatic DST).
 #ifndef TIMEZONE

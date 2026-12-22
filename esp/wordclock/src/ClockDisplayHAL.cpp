@@ -1,14 +1,13 @@
 #include "ClockDisplayHAL.h"
 
-ClockDisplayHAL::ClockDisplayHAL(uint8_t pin, uint8_t brightness)
-    : pixels(NUM_LEDS, pin, PIXEL_TYPE), brightness(brightness)
+ClockDisplayHAL::ClockDisplayHAL(uint8_t pin)
+    : pixels(pin)
 {
 }
 
 void ClockDisplayHAL::setup()
 {
     forgetLastFrame();
-    pixels.setBrightness(brightness);
     pixels.begin();
     pixels.show();
 }

@@ -21,6 +21,10 @@
 // always RX (GPIO3), because the LEDs are driven by the I2S DMA hardware there.
 // #define LED_PIN 13
 
+// Current limit for all LEDs together in mA. Default 1000 on the NodeMCU (strip with its own
+// 5 V line), 400 on the other boards (LEDs powered through the controller board).
+// #define LED_MAX_MA 1000
+
 // POSIX time zone, default is Switzerland with automatic summer time.
 // #define TIMEZONE "CET-1CEST,M3.5.0,M10.5.0/3"
 // #define NTP_SERVER "ch.pool.ntp.org"
